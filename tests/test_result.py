@@ -53,6 +53,22 @@ class TestLowerBoundReporting:
         assert "Lower bound" in text
         assert "gap" in text
 
+    def test_gap_above_a_zero_bound_is_undefined(self, tiny):
+        from dataclasses import replace
+
+        r = split(tiny, (0.5, 0.25, 0.25), max_evals=500, seed=0)
+        with_bound = replace(r, cost=0.5, lower_bound=0.0)
+        assert with_bound.gap() == float("inf")
+        assert "gap: n/a" in with_bound.summary()
+
+    def test_gap_is_zero_when_cost_meets_a_zero_bound(self, tiny):
+        from dataclasses import replace
+
+        r = split(tiny, (0.5, 0.25, 0.25), max_evals=500, seed=0)
+        with_bound = replace(r, cost=0.0, lower_bound=0.0)
+        assert with_bound.gap() == 0.0
+        assert "gap: 0.00%" in with_bound.summary()
+
 
 class TestSizeColumnLabelling:
     def test_pseudo_class_named_in_reports(self, soft_counts):

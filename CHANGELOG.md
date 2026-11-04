@@ -6,6 +6,12 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- `SplitResult.gap()` returns `inf` above a lower bound of zero, and reports show
+  `gap: n/a`, instead of an absurdly large percentage when the exact solver times
+  out early.
+
 ## [0.1.0] - 2026-10-06
 
 Initial release.

@@ -85,6 +85,7 @@ class TestReport:
         r = split(tiny, max_evals=500, seed=0)
         assert "PROVEN OPTIMAL" in self.render(replace(r, proved_optimal=True))
         assert "gap" in self.render(replace(r, lower_bound=r.cost * 0.9))
+        assert "gap n/a" in self.render(replace(r, cost=0.5, lower_bound=0.0))
 
     def test_report_lists_issues(self, unstratifiable):
         data = make_dataset([[10, 0], [10, 0], [10, 1], [10, 0], [10, 0], [10, 1]])

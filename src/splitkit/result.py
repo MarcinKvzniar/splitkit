@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
 from functools import cached_property
@@ -160,10 +161,17 @@ class SplitResult:
         return out
 
     def gap(self) -> float | None:
-        """Relative distance to the proven lower bound, if any."""
+        """Relative distance to the proven lower bound, if any; infinite above a zero bound."""
         if self.lower_bound is None:
             return None
-        return (self.cost - self.lower_bound) / max(abs(self.lower_bound), 1e-12)
+        if abs(self.lower_bound) < 1e-12:
+            return math.inf if self.cost > self.lower_bound else 0.0
+        return (self.cost - self.lower_bound) / abs(self.lower_bound)
+
+    def _gap_text(self) -> str:
+        """The gap as a percentage, or ``n/a`` when a zero bound leaves it undefined."""
+        gap = self.gap()
+        return "n/a" if gap is None or math.isinf(gap) else f"{gap:.2%}"
 
     def to_frame(self) -> pd.DataFrame:
         """One row per group: id, split, size and per-class counts."""
@@ -225,7 +233,7 @@ class SplitResult:
         ]
         if self.lower_bound is not None and not self.proved_optimal:
             lines.append(
-                f"Lower bound: {self.lower_bound:.6g}   gap: {self.gap():.2%}"
+                f"Lower bound: {self.lower_bound:.6g}   gap: {self._gap_text()}"
             )
         lines += [
             f"Evaluations: {self.n_evals:,}   time: {self.elapsed_time:.2f}s",
