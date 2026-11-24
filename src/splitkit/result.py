@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 
 from .dataset import GroupedDataset
+from .metrics import SplitMetrics, split_metrics
 
 __all__ = ["SplitMapping", "SplitResult"]
 
@@ -139,6 +140,12 @@ class SplitResult:
             np.abs(self.actual_counts - self.target_counts) / (self.target_counts + self.eps)
         )
 
+    def metrics(self) -> SplitMetrics:
+        """Split quality independent of the objective, dropped classes aside."""
+        return split_metrics(
+            self.dataset, self.assignment, self.ratios.tolist(), exclude=self.dropped_classes
+        )
+
     def worst_cell(self) -> tuple[str, str, float]:
         """The ``(split, class, relative error)`` furthest from target, dropped classes aside."""
         class_names = self._column_names()
@@ -257,6 +264,11 @@ class SplitResult:
         lines.append(
             f"Worst class balance: {class_name!r} in {split_name!r} "
             f"off target by {err:.1%}"
+        )
+        metrics = self.metrics()
+        lines.append(
+            f"Class shares off target by at most {metrics.max_share_error:.2f} pp, "
+            f"{metrics.mean_share_error:.2f} pp on average"
         )
 
         tags = {"warning": "WARNING  ", "note": "NOTE     "}

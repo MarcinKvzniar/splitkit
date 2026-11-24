@@ -66,6 +66,7 @@ val                 51         300      15.0%       15.0%
 test                51         300      15.0%       15.0%
 --------------------------------------------------------------------
 Worst class balance: 'melanoma' in 'val' off target by 1.6%
+Class shares off target by at most 0.53 pp, 0.14 pp on average
 ====================================================================
 ```
 
@@ -141,6 +142,11 @@ background out of `count_cols` unless its share matters to you.
 `result.groups` gives group ids per split, `result.assign_column(df, "patient_id")`
 adds a split column, and `splitkit.evaluate(dataset, assignment)` scores a split
 made elsewhere on the same objective.
+
+`result.metrics()` measures the split independently of the objective: class-share
+errors in percentage points, class prevalence relative to the whole dataset, split
+sizes, and classes missing from a split. `splitkit.split_metrics(dataset, assignment,
+ratios)` does the same for any split, so different tools can be compared fairly.
 
 Pass `progress=True` for a live progress bar, and use `rich.print(result)` to print
 the report as a formatted panel.

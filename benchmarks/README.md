@@ -45,6 +45,11 @@ annealing.
 
 Costs are comparable within a row, not across datasets.
 
+Cost is what splitkit's strategies minimise and the others do not, so each report in
+`results/` also lists metrics that depend on no objective
+(`splitkit.split_metrics`): class-share errors, rLD (relative label distribution,
+Tiittanen et al. 2022), split-size error and empty (split, class) pairs.
+
 ## Datasets
 
 The grouped count matrices for BCSS, ISIC 2020 and the synthetic sets are committed
@@ -96,6 +101,10 @@ uv run python -m benchmarks.etl.isic   --data-dir datasets/isic2020
   histology images. *Bioinformatics* 35(18):3461–3467, 2019.
 - **CelebA:** Liu Z, Luo P, Wang X, Tang X. Deep learning face attributes in the
   wild. *ICCV*, 2015.
+- **rLD:** Tiittanen H, Holm L, Törönen P. Novel split quality measures for stratified
+  multilabel cross validation with application to large and sparse gene ontology
+  datasets. *Applied Computing and Intelligence* 2(1):49–62, 2022,
+  [doi:10.3934/aci.2022003](https://doi.org/10.3934/aci.2022003).
 - **ISIC 2020:** International Skin Imaging Collaboration. SIIM-ISIC 2020 Challenge
   Dataset. International Skin Imaging Collaboration,
   [doi:10.34970/2020-ds01](https://doi.org/10.34970/2020-ds01), 2020. Images from

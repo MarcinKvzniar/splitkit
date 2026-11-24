@@ -6,6 +6,12 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- `SplitResult.metrics()` and `splitkit.split_metrics()`: split quality that does
+  not depend on the objective (class-share, prevalence and size errors, and empty
+  (split, class) pairs). Reports show the class-share errors.
+
 ### Changed
 
 - The `sgkf` baseline tries every feasible number of folds and keeps the cheapest

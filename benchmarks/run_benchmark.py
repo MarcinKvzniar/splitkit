@@ -17,7 +17,7 @@ import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
 import numpy as np
 
-from splitkit import Budget, GroupedDataset, SplitProblem
+from splitkit import Budget, GroupedDataset, SplitProblem, split_metrics
 from splitkit.io import load_npz
 from splitkit.strategies import (
     DifferentialEvolution,
@@ -65,6 +65,16 @@ for _pkl in sorted(glob.glob("datasets/synthetic/preprocessed/*.npz")):
     _DATASET_PATHS[os.path.splitext(os.path.basename(_pkl))[0]] = _pkl
 
 
+# Objective-independent metrics (see splitkit.split_metrics): name -> report column.
+_METRICS = {
+    "max_share_error": "Max share",
+    "mean_share_error": "Mean share",
+    "mean_prevalence_error": "rLD",
+    "size_error": "Size",
+    "empty_cells": "Empty",
+}
+
+
 def _result_folder(name: str) -> str:
     return "synthetic" if name.startswith("synth_") else name
 
@@ -80,6 +90,7 @@ def run_one(dataset_name: str) -> tuple[GroupedDataset, dict]:
         costs = []
         histories = []
         times = []
+        metrics = []
 
         runs_to_do = 1 if label in _ONE_SHOT_BUDGETS else N_RUNS
         budget = _ONE_SHOT_BUDGETS.get(label, Budget(max_evals=MAX_EVALS))
@@ -97,6 +108,9 @@ def run_one(dataset_name: str) -> tuple[GroupedDataset, dict]:
             costs.append(res.cost)
             histories.append(res)
             times.append(elapsed)
+            metrics.append(
+                split_metrics(data, res.assignment, RATIOS, exclude=problem.dropped_classes)
+            )
 
         mean_cost = np.mean(costs)
         std_cost = np.std(costs) if len(costs) > 1 else 0.0
@@ -106,6 +120,7 @@ def run_one(dataset_name: str) -> tuple[GroupedDataset, dict]:
             "mean_cost": mean_cost,
             "std_cost": std_cost,
             "mean_time": mean_time,
+            "metrics": {m: float(np.mean([getattr(x, m) for x in metrics])) for m in _METRICS},
             "all_costs": costs,
             "all_histories": histories
         }
@@ -205,6 +220,11 @@ if __name__ == "__main__":
             f.write("-" * 65 + "\n")
             for label, d in results.items():
                 f.write(f" {label:<10} | {d['mean_cost']:<12.4f} | ± {d['std_cost']:<8.4f} | {d['mean_time']:>7.2f}s\n")
+            f.write("\nObjective-independent metrics (means; share and size errors in pp)\n")
+            f.write(f" {'Algorithm':<10} | " + " | ".join(f"{h:>10}" for h in _METRICS.values()) + "\n")
+            for label, d in results.items():
+                values = " | ".join(f"{v:>10.3f}" for v in d["metrics"].values())
+                f.write(f" {label:<10} | {values}\n")
 
         summary_rows.append((name, data.n_groups, data.n_classes, results, best_alg))
 
@@ -230,6 +250,12 @@ if __name__ == "__main__":
         buf.write(row_str + "\n")
 
     buf.write("=" * len(header) + "\n")
+
+    buf.write("\nLARGEST CLASS-SHARE ERROR (mean over runs, percentage points)\n")
+    buf.write(f"{'Dataset':<20}" + "".join(f"{a:>12}" for a in algs) + "\n")
+    for name, _, _, res, _ in summary_rows:
+        row = "".join(f"{res[a]['metrics']['max_share_error']:>12.2f}" for a in algs)
+        buf.write(f"{name:<20}{row}\n")
     summary_text = buf.getvalue()
 
     print(summary_text)

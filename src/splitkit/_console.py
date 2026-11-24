@@ -103,6 +103,13 @@ def render_report(result: SplitResult) -> Panel:
             " off target by ", (f"{err:.1%}", f"bold {colour}"),
         )
     ]
+    metrics = result.metrics()
+    lines.append(
+        Text.assemble(
+            "Class shares off target by at most ", (f"{metrics.max_share_error:.2f} pp", "bold"),
+            f", {metrics.mean_share_error:.2f} pp on average",
+        )
+    )
     styles = {"warning": "bold red", "note": "yellow"}
     lines += [Text(message, style=styles[level]) for level, message in result._issues()]
 
