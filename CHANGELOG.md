@@ -6,7 +6,18 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Changed
+
+- The `sgkf` baseline tries every feasible number of folds and keeps the cheapest
+  split, instead of deriving one number from the rarest class. `n_folds=` fixes it.
+
 ### Fixed
+
+- The `sgkf` baseline could leave a split without any fold, so the published
+  ISIC 2020 and BCSS results had an empty test set. The benchmark tables are
+  corrected, with 10 seeds per dataset.
+- The `sgkf` baseline keeps groups that downscaling rounds away (615 identities on
+  CelebA) instead of putting them all in the first split.
 
 - `SplitResult.gap()` returns `inf` above a lower bound of zero, and reports show
   `gap: n/a`, instead of an absurdly large percentage when the exact solver times

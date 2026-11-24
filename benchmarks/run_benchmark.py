@@ -38,17 +38,21 @@ _OPTIMIZERS = [
     ("DE", DifferentialEvolution, dict()),
     ("RS", RandomSearch, dict()),
     ("SGKF", SGKFBaseline, dict()),
+    ("SGKF20", SGKFBaseline, dict(n_folds=20)),
     ("Exact", ExactMILP, dict()),
 ]
 
-# One-shot strategies run once and appear as horizontal reference lines.
-_ONE_SHOT_BUDGETS = {"SGKF": Budget(max_evals=1), "Exact": Budget(time_limit=EXACT_TIME_LIMIT)}
+# Deterministic up to the time limit, so it runs once.
+_ONE_SHOT_BUDGETS = {"Exact": Budget(time_limit=EXACT_TIME_LIMIT)}
+# Shown as horizontal lines: their evaluations are not comparable with the searches'.
+_REFERENCE_LINES = {"SGKF", "SGKF20", "Exact"}
 
 _STYLE = {
     "SA": dict(color="#1f77b4", linestyle="-", linewidth=1.8),
     "DE": dict(color="#d62728", linestyle="-", linewidth=1.8),
     "RS": dict(color="#ff7f0e", linestyle="--", linewidth=1.8),
     "SGKF": dict(color="#2ca02c", linestyle=":", linewidth=2.0),
+    "SGKF20": dict(color="#8c564b", linestyle=":", linewidth=2.0),
     "Exact": dict(color="#9467bd", linestyle="-.", linewidth=2.0),
 }
 
@@ -87,6 +91,8 @@ def run_one(dataset_name: str) -> tuple[GroupedDataset, dict]:
             t0 = time.perf_counter()
             res = strategy.run(problem, budget, np.random.default_rng(seed))
             elapsed = time.perf_counter() - t0
+            if not np.bincount(res.assignment, minlength=problem.n_splits).all():
+                raise RuntimeError(f"{label} left a split of {dataset_name} empty (seed {seed}).")
 
             costs.append(res.cost)
             histories.append(res)
@@ -116,7 +122,7 @@ def plot_convergence(name: str, results: dict, outdir: str):
     for label, data in results.items():
         sty = _STYLE.get(label, {})
 
-        if label in _ONE_SHOT_BUDGETS:
+        if label in _REFERENCE_LINES:
             ax.axhline(y=data["mean_cost"], label=f"{label} (Cost: {data['mean_cost']:.4f})", **sty)
         else:
             interp_costs = []

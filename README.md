@@ -194,23 +194,26 @@ few large groups, a perfect ratio may not exist. Use
 Cost on a 70/15/15 split (lower is better), averaged over 10 seeds with 300k
 evaluations each. Exact gets 20 seconds.
 
-| dataset | groups | annealing | exact | evolution | `StratifiedGroupKFold` |
+| dataset | groups | annealing | exact | evolution | `StratifiedGroupKFold`† |
 |---|---|---|---|---|---|
-| CelebA | 10,177 | 0.215 | 0.215\* | **0.154** | 1.278 |
-| ISIC 2020 | 2,056 | 0.589 | **0.583** | **0.583** | 11.286 |
-| BCSS | 151 | 7.49 | **7.20** | 7.48 | 44.27 |
-| synth_large_complex | 763 | 0.420 | **0.410** | 0.575 | 10.34 |
-| synth_heavy_imbalance | 158 | 2.34 | **1.91** | 2.52 | 28.24 |
-| synth_few_groups | 96 | 1.61 | **1.01** | 2.27 | 17.61 |
-| typical time | | 1.3 s | 20 s | 12–200 s | < 5 s |
+| CelebA | 10,177 | 0.215 | 0.215\* | **0.154** | 1.055 |
+| ISIC 2020 | 2,056 | 0.589 | **0.583** | **0.583** | 0.803 |
+| BCSS | 151 | 7.49 | **7.20** | 7.48 | 21.33 |
+| synth_large_complex | 763 | 0.420 | **0.410** | 0.575 | 3.59 |
+| synth_heavy_imbalance | 158 | 2.34 | **1.91** | 2.52 | 7.60 |
+| synth_few_groups | 96 | 1.61 | **1.01** | 2.27 | 5.95 |
+| typical time | | 1.3 s | 20 s | 12–200 s | 0.5–49 s |
 
 \* More than 10,000 distinct groups, so the exact strategy hands over to annealing.
 
-scikit-learn's `StratifiedGroupKFold` is 3–25 times worse than annealing on every
-dataset here. It comes close only on data made of many small single-label groups,
-such as patients with one or two visits each. The exact solver is best wherever it
-can run, and differential evolution wins on the largest dataset if you can spend
-minutes rather than seconds.
+† The best of up to 16 fold counts. A fixed 20 folds does as well on CelebA and
+worse on the rest, up to 49.3 on BCSS.
+
+Even with the fold count tuned per dataset, scikit-learn's `StratifiedGroupKFold`
+costs 1.4–8.5 times as much as annealing on the benchmark datasets. It comes closest
+on ISIC, where 60% of patients have images of a single class. The exact solver is
+best wherever it can run, and differential evolution wins on the largest dataset if
+you can spend minutes rather than seconds.
 
 Details, datasets and how to reproduce them are in
 [`benchmarks/`](https://github.com/MarcinKvzniar/splitkit/tree/main/benchmarks).

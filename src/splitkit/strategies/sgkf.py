@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import time
+import warnings
+
 import numpy as np
 
 from ..problem import Budget, SplitProblem
-from .base import Outcome, Strategy
+from .base import Outcome, Strategy, resolve_max_evals
 from .registry import register_strategy
 
 __all__ = ["SGKFBaseline", "largest_remainder"]
@@ -29,15 +32,25 @@ class SGKFBaseline(Strategy):
     """scikit-learn's ``StratifiedGroupKFold``, binned into the requested ratios.
 
     A benchmark baseline: it materialises a per-item table (downscaled above
-    300k items), so it is slow and approximate.
+    300k items), so it is slow and approximate. Quality depends strongly on the
+    number of folds, so every feasible number is tried (one evaluation each, best
+    ratio fit first) and the cheapest split is kept.
+
+    Parameters
+    ----------
+    max_folds
+        Most folds to try; raised if the smallest ratio needs more.
+    n_folds
+        Use exactly this many folds instead of trying several.
     """
 
     name = "sgkf"
     deterministic = False
     requires = ("sklearn",)
 
-    def __init__(self, max_folds: int = 20) -> None:
+    def __init__(self, max_folds: int = 20, n_folds: int | None = None) -> None:
         self.max_folds = max_folds
+        self.n_folds = n_folds
 
     def run(
         self,
@@ -54,59 +67,75 @@ class SGKFBaseline(Strategy):
                 "Install it with: pip install 'splitkit[sklearn]'"
             ) from exc
 
-        data = problem.data
+        deadline = budget.deadline_from(time.perf_counter())
+        max_evals = resolve_max_evals(budget)
         k = problem.n_splits
-
-        # scikit-learn needs per-item labels, so rebuild an item table from counts.
-        total_counts = data.group_vectors.sum()
-        scale = 1.0
-        if total_counts > _MAX_MATERIALIZED_ITEMS:
-            scale = _MAX_MATERIALIZED_ITEMS / total_counts
-
-        y_list: list[int] = []
-        groups_list: list[int] = []
-        for g_idx in range(data.n_groups):
-            for c_idx in range(data.n_classes):
-                count = round(data.group_vectors[g_idx, c_idx] * scale)
-                if count > 0:
-                    y_list.extend([c_idx] * count)
-                    groups_list.extend([g_idx] * count)
-
-        y_arr = np.array(y_list)
-        groups_arr = np.array(groups_list)
-
-        class_counts = np.bincount(y_arr)
-        min_class_count = int(class_counts[class_counts > 0].min())
-        # Capped by group count too; SplitProblem guarantees K <= n_groups.
-        n_folds = min(self.max_folds, data.n_groups, max(k, min_class_count))
-
+        y, groups = _item_table(problem.data.group_vectors)
+        # scikit-learn needs a group per fold and some class with an item per fold.
+        fold_limit = min(len(np.unique(groups)), int(np.bincount(y).max()))
+        # Groups without any class mass are invisible to scikit-learn; place them at random.
+        unseen = np.setdiff1d(np.arange(problem.n_groups), groups)
+        unseen_split = rng.choice(k, size=len(unseen), p=problem.ratios)
         seed = int(rng.integers(np.iinfo(np.int32).max))
-        cv = StratifiedGroupKFold(n_splits=n_folds, shuffle=True, random_state=seed)
 
-        group_to_fold = np.zeros(data.n_groups, dtype=int)
-        for fold_idx, (_, test_idx) in enumerate(
-            cv.split(np.zeros((len(y_arr), 1)), y_arr, groups=groups_arr)
-        ):
-            group_to_fold[np.unique(groups_arr[test_idx])] = fold_idx
+        best_assignment, best_cost = np.empty(0, dtype=np.intp), float("inf")
+        cost_history: list[tuple[int, float]] = []
+        n_evals = 0
+        for folds_per_split in self._candidates(problem, fold_limit):
+            cv = StratifiedGroupKFold(sum(folds_per_split), shuffle=True, random_state=seed)
+            fold_to_split = np.repeat(np.arange(k), folds_per_split)
+            assignment = np.empty(problem.n_groups, dtype=np.intp)
+            assignment[unseen] = unseen_split
+            with warnings.catch_warnings():
+                # Classes rarer than the folds are expected here.
+                warnings.filterwarnings("ignore", "The least populated class")
+                for fold, (_, items) in enumerate(cv.split(y[:, np.newaxis], y, groups)):
+                    assignment[groups[items]] = fold_to_split[fold]
 
-        # Bin folds into splits proportionally, guaranteeing each split gets >= 1.
-        folds_per_split = largest_remainder(problem.ratios, n_folds)
-        fold_to_split = np.empty(n_folds, dtype=int)
-        fold = 0
-        for s, n_take in enumerate(folds_per_split):
-            for _ in range(n_take):
-                fold_to_split[fold] = s
-                fold += 1
-        fold_to_split[fold:] = k - 1  # any residue from a zero-share split
-
-        assignment = fold_to_split[group_to_fold]
-        cost = problem.evaluate(assignment)
+            assignment = problem.fill_empty_splits(assignment)
+            cost = problem.evaluate(assignment)
+            n_evals += 1
+            if cost < best_cost:
+                best_assignment, best_cost = assignment, cost
+                cost_history.append((n_evals, cost))
+            if n_evals >= max_evals or time.perf_counter() >= deadline:
+                break
 
         return Outcome(
-            assignment=assignment,
-            cost=cost,
-            n_evals=1,
-            n_iterations=1,
+            assignment=best_assignment,
+            cost=best_cost,
+            n_evals=n_evals,
+            n_iterations=n_evals,
             converged=True,
-            cost_history=[(1, cost)],
+            cost_history=cost_history,
         )
+
+    def _candidates(self, problem: SplitProblem, fold_limit: int) -> list[list[int]]:
+        """Folds-per-split options, each split getting at least one fold."""
+        ratios, k = problem.ratios, problem.n_splits
+        limit = max(k, fold_limit)
+        if self.n_folds is not None:
+            numbers = [min(max(self.n_folds, k), limit)]
+        else:
+            needed = int(np.ceil(1 / ratios.min()))
+            numbers = list(range(k, min(limit, max(self.max_folds, needed)) + 1))
+
+        options = [largest_remainder(ratios, n) for n in numbers]
+        feasible = [o for o in options if min(o) > 0]
+        if not feasible:  # too few folds for the smallest ratio: one each, then share the rest
+            extra = largest_remainder(ratios, numbers[-1] - k)
+            feasible = [[1 + e for e in extra]]
+        return sorted(
+            feasible, key=lambda o: round(float(np.abs(np.array(o) / sum(o) - ratios).max()), 9)
+        )
+
+
+def _item_table(vectors: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """One ``(class, group)`` row per item, rebuilt from counts as scikit-learn needs."""
+    scale = min(1.0, _MAX_MATERIALIZED_ITEMS / vectors.sum())
+    counts = np.rint(vectors * scale).astype(np.intp)
+    lost = np.flatnonzero((counts.sum(axis=1) == 0) & (vectors.sum(axis=1) > 0))
+    counts[lost, vectors[lost].argmax(axis=1)] = 1  # keep groups the downscale rounds away
+    groups, classes = np.nonzero(counts)
+    repeats = counts[groups, classes]
+    return np.repeat(classes, repeats), np.repeat(groups, repeats)

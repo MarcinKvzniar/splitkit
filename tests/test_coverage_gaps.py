@@ -135,6 +135,55 @@ class TestSGKFDownscale:
         assert out.cost == pytest.approx(problem.evaluate(out.assignment), rel=1e-9)
 
 
+class TestSGKFFolds:
+    """The number of folds must never cost a split its share."""
+
+    @staticmethod
+    def _run(data, ratios=(0.7, 0.15, 0.15), max_evals=None, **params):
+        pytest.importorskip("sklearn")
+        problem = SplitProblem.build(data, ratios)
+        strategy = get_strategy("sgkf", **params)
+        return problem, strategy.run(problem, Budget(max_evals=max_evals), np.random.default_rng(0))
+
+    def test_a_rare_class_does_not_empty_a_split(self):
+        """One singleton class used to cut the folds to 3, leaving test with none."""
+        vectors = np.random.default_rng(0).integers(1, 9, (60, 3)).astype(float)
+        vectors[:, 2] = 0
+        vectors[0, 2] = 1
+        problem, out = self._run(make_dataset(vectors), max_evals=1)
+        shares = problem.count_matrix(out.assignment)[:, -1] / problem.vectors[:, -1].sum()
+        np.testing.assert_allclose(shares, problem.ratios, atol=0.05)
+
+    def test_trying_several_fold_counts_is_no_worse_than_any_one(self):
+        data = make_dataset(np.random.default_rng(1).integers(0, 30, (80, 6)))
+        _, swept = self._run(data)
+        assert swept.n_evals > 1
+        for n_folds in (7, 13, 20):
+            assert swept.cost <= self._run(data, n_folds=n_folds)[1].cost
+
+    @pytest.mark.parametrize("n_folds", [None, 3])
+    def test_a_ratio_too_small_for_the_folds_still_fills_every_split(self, n_folds):
+        data = make_dataset([[4, 4]] * 8)
+        _, out = self._run(data, (0.9, 0.05, 0.05), n_folds=n_folds)
+        assert np.bincount(out.assignment, minlength=3).all()
+
+    def test_groups_without_class_mass_are_still_placed(self):
+        data = make_dataset(
+            [[6, 3], [0, 0], [5, 4], [0, 0], [7, 2], [4, 4], [3, 6]],
+            sizes=[9, 2, 9, 3, 9, 8, 9],
+        )
+        _, out = self._run(data)
+        assert out.assignment.shape == (7,)
+        assert set(out.assignment) == {0, 1, 2}
+
+    def test_downscaling_keeps_every_group(self):
+        from splitkit.strategies.sgkf import _item_table
+
+        vectors = np.vstack([np.full((10, 2), 1e6), [[1.0, 0.0]]])
+        _, groups = _item_table(vectors)
+        assert set(groups) == set(range(11))
+
+
 class TestLargestRemainder:
     def test_apportions_exactly(self):
         from splitkit.strategies.sgkf import largest_remainder

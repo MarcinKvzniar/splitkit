@@ -12,26 +12,33 @@ uv run python -m benchmarks.run_benchmark isic bcss    # a subset
 ```
 
 Each stochastic strategy runs with 10 seeds (42–51) under a 300,000-evaluation
-budget and a 70/15/15 target. SGKF and the exact solver are deterministic and run
-once; the exact solver gets 20 seconds. Reports and convergence plots go to
+budget and a 70/15/15 target. The exact solver runs once, with 20 seconds. The
+runner fails if any split comes out empty. Reports and convergence plots go to
 `results/`.
 
 ## Results
 
-Mean cost ± standard deviation (lower is better). Exact and SGKF run once.
+Mean cost ± standard deviation (lower is better). Exact runs once.
 
-| dataset | annealing | exact (20 s) | evolution | SGKF | random |
-|---|---|---|---|---|---|
-| CelebA | 0.215 ± 0.024 | 0.215\* | **0.154 ± 0.011** | 1.278 | 2.098 ± 0.107 |
-| ISIC 2020 | 0.589 ± 0.001 | **0.583** | **0.583 ± 0.000** | 11.286 | 0.659 ± 0.019 |
-| BCSS | 7.49 ± 0.17 | **7.20** | 7.48 ± 0.04 | 44.27 | 10.74 ± 0.32 |
-| synth_large_complex | 0.420 ± 0.027 | **0.410** | 0.575 ± 0.044 | 10.34 | 12.42 ± 0.39 |
-| synth_easy_balanced | 0.040 ± 0.006 | **0.008** | 0.011 ± 0.002 | 0.120 | 0.097 ± 0.011 |
-| synth_mild_imbalance | **0.122 ± 0.017** | 0.143 | 0.146 ± 0.019 | 0.692 | 1.785 ± 0.140 |
-| synth_heavy_imbalance | 2.34 ± 0.11 | **1.91** | 2.52 ± 0.07 | 28.24 | 11.67 ± 0.58 |
-| synth_few_groups | 1.61 ± 0.19 | **1.01** | 2.27 ± 0.19 | 17.61 | 9.79 ± 0.69 |
-| synth_concentrated | 7.76 ± 0.09 | **7.64** (proven optimal, 0.2 s) | 7.74 ± 0.07 | 29.97 | 15.09 ± 0.55 |
-| mean time | 1.3 s | 0.2–20 s | 12–204 s | 0.05–4.7 s | 7–159 s |
+SGKF is scikit-learn's `StratifiedGroupKFold` with its folds binned into the target
+ratios, and its quality depends strongly on the number of folds. "SGKF (best)" tries
+every number that gives each split a fold, up to 20, and keeps the split with the
+lowest cost. "SGKF (20)" always uses 20 folds, the number that matches 70/15/15
+exactly. Multi-label and count data are expanded into single-label items, at most
+300,000 in total.
+
+| dataset | annealing | exact (20 s) | evolution | SGKF (best) | SGKF (20) | random |
+|---|---|---|---|---|---|---|
+| CelebA | 0.215 ± 0.024 | 0.215\* | **0.154 ± 0.011** | 1.055 ± 0.125 | 1.055 ± 0.125 | 2.098 ± 0.107 |
+| ISIC 2020 | 0.589 ± 0.001 | **0.583** | **0.583 ± 0.000** | 0.803 ± 0.098 | 6.04 ± 3.47 | 0.659 ± 0.019 |
+| BCSS | 7.49 ± 0.17 | **7.20** | 7.48 ± 0.04 | 21.33 | 49.30 | 10.74 ± 0.32 |
+| synth_large_complex | 0.420 ± 0.027 | **0.410** | 0.575 ± 0.044 | 3.59 ± 0.08 | 9.54 ± 0.60 | 12.42 ± 0.39 |
+| synth_easy_balanced | 0.040 ± 0.006 | **0.008** | 0.011 ± 0.002 | 0.118 ± 0.026 | 0.118 ± 0.026 | 0.097 ± 0.011 |
+| synth_mild_imbalance | **0.122 ± 0.017** | 0.143 | 0.146 ± 0.019 | 0.692 | 0.692 | 1.785 ± 0.140 |
+| synth_heavy_imbalance | 2.34 ± 0.11 | **1.91** | 2.52 ± 0.07 | 7.60 | 28.39 ± 0.05 | 11.67 ± 0.58 |
+| synth_few_groups | 1.61 ± 0.19 | **1.01** | 2.27 ± 0.19 | 5.95 ± 0.42 | 17.61 | 9.79 ± 0.69 |
+| synth_concentrated | 7.76 ± 0.09 | **7.64** (proven optimal, 0.2 s) | 7.74 ± 0.07 | 18.66 ± 1.99 | 30.57 ± 1.77 | 15.09 ± 0.55 |
+| mean time | 1.3 s | 0.2–20 s | 12–204 s | 0.5–49 s | 0.1–5.5 s | 7–159 s |
 
 \* CelebA has more than 10,000 distinct groups, so the exact strategy hands over to
 annealing.
