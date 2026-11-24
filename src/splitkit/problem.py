@@ -129,6 +129,30 @@ class SplitProblem:
         """Draw an assignment with each group placed according to ``ratios``."""
         return rng.choice(self.n_splits, size=self.n_groups, p=self.ratios)
 
+    def fill_empty_splits(self, assignment: np.ndarray) -> np.ndarray:
+        """``assignment`` with the cheapest group moves that leave no split empty."""
+        n_in = np.bincount(assignment, minlength=self.n_splits)
+        if n_in.all():
+            return assignment
+
+        assignment = assignment.copy()
+        counts = self.count_matrix(assignment)
+        for s in np.flatnonzero(n_in == 0):
+            best_cost, best_g = np.inf, -1
+            for g in np.flatnonzero(n_in[assignment] > 1):
+                moved = counts.copy()
+                moved[assignment[g]] -= self.vectors[g]
+                moved[s] += self.vectors[g]
+                cost = self.prepared.total(moved)
+                if cost < best_cost:
+                    best_cost, best_g = cost, int(g)
+            n_in[assignment[best_g]] -= 1
+            n_in[s] += 1
+            counts[assignment[best_g]] -= self.vectors[best_g]
+            counts[s] += self.vectors[best_g]
+            assignment[best_g] = s
+        return assignment
+
     @classmethod
     def build(
         cls,

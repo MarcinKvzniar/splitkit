@@ -9,6 +9,7 @@ import pytest
 import splitkit
 from _helpers import make_dataset
 from splitkit import GroupedDataset, SplitResult, evaluate, split
+from splitkit.objectives import WeightedMAPE
 
 
 @pytest.fixture
@@ -201,6 +202,19 @@ class TestQualityReporting:
         split_name, _class_name, err = result.worst_cell()
         assert split_name in result.names
         assert err == pytest.approx(result.relative_error.max())
+
+    def test_worst_cell_skips_dropped_classes(self, unstratifiable):
+        r = split(unstratifiable, (0.5, 0.25, 0.25), max_evals=500, seed=0)
+        dropped = list(unstratifiable.class_names).index("c2")
+        _, class_name, err = r.worst_cell()
+        assert class_name != "c2"
+        assert err == pytest.approx(np.delete(r.relative_error, dropped, axis=1).max())
+
+    def test_relative_error_uses_the_objective_eps(self, tiny):
+        r = split(tiny, (0.5, 0.25, 0.25), objective=WeightedMAPE(eps=10.0),
+                  max_evals=500, seed=0)
+        expected = np.abs(r.actual_counts - r.target_counts) / (r.target_counts + 10.0)
+        np.testing.assert_allclose(r.relative_error, expected)
 
     def test_dropped_classes_surfaced(self, unstratifiable):
         r = split(unstratifiable, (0.5, 0.25, 0.25), max_evals=500, seed=0)

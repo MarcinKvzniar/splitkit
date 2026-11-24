@@ -96,6 +96,12 @@ class GroupedDataset:
                 f"group_sizes has length {self.group_sizes.shape[0]}, "
                 f"but group_vectors has {g} rows."
             )
+        ids, id_counts = np.unique(self.group_ids, return_counts=True)
+        if len(ids) != g:
+            raise ValueError(
+                f"group_ids are not unique as text: {', '.join(ids[id_counts > 1][:5])}. "
+                f"Keys such as 1 and '1' are ambiguous; convert them to one type first."
+            )
         if len(self.class_names) != c:
             raise ValueError(
                 f"class_names has {len(self.class_names)} entries, "

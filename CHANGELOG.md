@@ -11,6 +11,13 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - `SplitResult.gap()` returns `inf` above a lower bound of zero, and reports show
   `gap: n/a`, instead of an absurdly large percentage when the exact solver times
   out early.
+- Every split now receives at least one group. With few groups, annealing,
+  evolution and random search could return an empty split.
+- Group keys that differ only by type, such as `1` and `"1"`, raise an error.
+  They were treated as two groups, so one patient could land in two splits, and
+  `assign_column()` labelled their rows differently from `.indices`.
+- `worst_cell()` and the reports ignore classes excluded as unstratifiable.
+- `SplitResult.relative_error` uses the objective's `eps` instead of always 1.
 
 ## [0.1.0] - 2026-10-06
 

@@ -25,6 +25,7 @@ class SimulatedAnnealing(Strategy):
     """Single-group moves with Metropolis acceptance, geometric cooling and reheating.
 
     Below ``min_temp`` the search reheats from the best assignment found so far.
+    No split is ever left empty: the last group of a split is swapped, not moved.
 
     Parameters
     ----------
@@ -117,9 +118,11 @@ class SimulatedAnnealing(Strategy):
                 )
         else:
             assignment = problem.random_assignment(rng)
+        assignment = problem.fill_empty_splits(assignment)
 
         counts = problem.count_matrix(assignment)
         cost = total(counts)
+        n_in = np.bincount(assignment, minlength=k).tolist()
         n_evals = 1
 
         largest = _largest_move(problem, assignment, counts, cost)
@@ -148,6 +151,11 @@ class SimulatedAnnealing(Strategy):
             new_s = (old_s + shifts[j]) % k
 
             vec = vectors[g]
+            partner = -1
+            if n_in[old_s] == 1:
+                members = np.flatnonzero(assignment == new_s)
+                partner = int(members[rng.integers(len(members))])
+                vec = vec - vectors[partner]
             counts[old_s] -= vec
             counts[new_s] += vec
             new_cost = total(counts)
@@ -157,6 +165,11 @@ class SimulatedAnnealing(Strategy):
             # every seeded result, so keep the short-circuit.
             if delta < 0 or rng.random() < math.exp(-delta / max(temp, 1e-300)):
                 assignment[g] = new_s
+                if partner >= 0:
+                    assignment[partner] = old_s
+                else:
+                    n_in[old_s] -= 1
+                    n_in[new_s] += 1
                 cost = new_cost
                 if cost < best_cost:
                     best_cost = cost
@@ -173,6 +186,7 @@ class SimulatedAnnealing(Strategy):
                 temp = initial_temp
                 assignment = best_assignment.copy()
                 counts = best_counts.copy()
+                n_in = np.bincount(assignment, minlength=k).tolist()
                 cost = best_cost
                 n_reheats += 1
 

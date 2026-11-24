@@ -112,6 +112,12 @@ class TestFromArrays:
         assert ds.n_groups == 2
         assert ds.n_classes == 2
 
+    def test_rejects_group_keys_that_collide_as_text(self):
+        """Keys 1 and "1" may be one patient; splitting them apart would leak."""
+        groups = np.array([1, 1, "1", "1", 2, 2], dtype=object)
+        with pytest.raises(ValueError, match="not unique as text: 1"):
+            GroupedDataset.from_arrays(groups, np.array([0, 1] * 3))
+
     @pytest.mark.parametrize(
         "groups", [np.array([1.0, np.nan]), np.array(["a", None], dtype=object)]
     )

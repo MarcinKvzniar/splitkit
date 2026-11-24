@@ -76,6 +76,7 @@ class SplitResult:
     lower_bound:     float | None = None
     proved_optimal:  bool = False
     dropped_classes: tuple[str, ...] = ()
+    eps:             float = 1.0           # denominator offset of the relative error
 
     @property
     def n_splits(self) -> int:
@@ -135,14 +136,15 @@ class SplitResult:
     def relative_error(self) -> np.ndarray:
         """(K, C') per-cell relative deviation from target."""
         return np.asarray(
-            np.abs(self.actual_counts - self.target_counts) / (self.target_counts + 1.0)
+            np.abs(self.actual_counts - self.target_counts) / (self.target_counts + self.eps)
         )
 
     def worst_cell(self) -> tuple[str, str, float]:
-        """The ``(split, class, relative error)`` furthest from target."""
-        err = self.relative_error
-        s, c = np.unravel_index(int(np.argmax(err)), err.shape)
+        """The ``(split, class, relative error)`` furthest from target, dropped classes aside."""
         class_names = self._column_names()
+        scored = [c not in self.dropped_classes for c in class_names]
+        err = np.where(scored, self.relative_error, -1.0)
+        s, c = np.unravel_index(int(np.argmax(err)), err.shape)
         return self.names[s], class_names[c], float(err[s, c])
 
     def empty_classes(self) -> dict[str, tuple[str, ...]]:

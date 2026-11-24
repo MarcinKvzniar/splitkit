@@ -166,7 +166,7 @@ def split(
     elapsed = time.perf_counter() - t0
 
     # Recompute from the assignment so no drifted search accumulator is reported.
-    assignment = np.asarray(outcome.assignment)
+    assignment = problem.fill_empty_splits(np.asarray(outcome.assignment))
     actual = problem.count_matrix(assignment)
 
     return SplitResult(
@@ -188,6 +188,7 @@ def split(
         lower_bound=outcome.lower_bound,
         proved_optimal=outcome.proved_optimal,
         dropped_classes=problem.dropped_classes,
+        eps=getattr(problem.objective, "eps", 1.0),
     )
 
 

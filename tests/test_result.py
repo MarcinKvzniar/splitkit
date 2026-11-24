@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import itertools
+
 import numpy as np
 import pytest
 
@@ -88,6 +90,38 @@ class TestSizeColumnLabelling:
         r = split(soft_counts, (0.5, 0.5), size_weight=1.0, max_evals=500, seed=0)
         _, class_name, _ = r.worst_cell()
         assert class_name in {*soft_counts.class_names, "<item count>"}
+
+
+class TestNoEmptySplits:
+    @pytest.mark.parametrize("strategy", ["annealing", "evolution", "random"])
+    def test_every_split_gets_a_group(self, strategy):
+        """Four groups at 90/5/5: leaving the small splits empty would be cheapest."""
+        data = make_dataset([[4, 1], [2, 3], [1, 4], [3, 2]])
+        for seed in range(5):
+            r = split(data, (0.9, 0.05, 0.05), strategy=strategy, max_evals=300, seed=seed)
+            assert np.bincount(r.assignment, minlength=3).all()
+
+    def test_annealing_is_optimal_among_non_empty_splits(self):
+        """Swaps let annealing escape a start where no single move is allowed."""
+        data = make_dataset([[30, 5], [2, 8], [9, 4]])
+        problem = SplitProblem.build(data, (0.7, 0.15, 0.15), unstratifiable="keep")
+        best = min(
+            problem.evaluate(np.array(p)) for p in itertools.permutations(range(3))
+        )
+        for seed in range(10):
+            r = split(data, unstratifiable="keep", max_evals=500, seed=seed)
+            assert r.cost == pytest.approx(best)
+
+    def test_fill_empty_splits_takes_the_cheapest_move(self):
+        data = make_dataset([[8, 8], [2, 2], [6, 6]])
+        problem = SplitProblem.build(data, (0.8, 0.2))
+        start = np.zeros(3, dtype=np.intp)
+        np.testing.assert_array_equal(problem.fill_empty_splits(start), [0, 1, 0])
+        assert not start.any()
+
+    def test_fill_empty_splits_keeps_a_valid_assignment(self, tiny_problem):
+        assignment = np.array([0, 0, 1, 1, 2, 2])
+        assert tiny_problem.fill_empty_splits(assignment) is assignment
 
 
 class TestEmptySplitHandling:
