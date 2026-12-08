@@ -123,14 +123,12 @@ class TestLimits:
 
     def test_rejects_nonlinear_objectives(self, tiny):
         class Squared:
-            name, separable, linearizable = "squared", True, False
+            name, linearizable = "squared", False
 
             def prepare(self, target, weights):
                 return SimpleNamespace(
-                    separable=True,
                     total=lambda c: float((weights * (c - target) ** 2).sum()),
                     rows=lambda c: (weights * (c - target) ** 2).sum(axis=1),
-                    row=lambda c, s: float((weights * (c - target[s]) ** 2).sum()),
                 )
 
         problem = SplitProblem.build(tiny, (0.5, 0.5), objective=Squared())

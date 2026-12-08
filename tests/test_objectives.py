@@ -58,18 +58,6 @@ class TestWeightedMAPE:
                 prepared.total(counts), rel=1e-12
             )
 
-    def test_row_matches_rows(self):
-        """Single-split cost must agree with the vectorised per-split costs."""
-        rng = np.random.default_rng(1)
-        target = rng.uniform(1, 50, size=(3, 5))
-        weights = rng.uniform(0.1, 2, size=5)
-        prepared = WeightedMAPE().prepare(target, weights)
-
-        counts = rng.uniform(0, 60, size=(3, 5))
-        rows = prepared.rows(counts)
-        for s in range(3):
-            assert prepared.row(counts[s], s) == pytest.approx(rows[s], rel=1e-12)
-
     def test_monotone_in_deviation(self):
         target = np.array([[10.0]])
         prepared = WeightedMAPE().prepare(target, np.ones(1))
@@ -99,9 +87,7 @@ class TestWeightedMAPE:
 
     def test_declared_flags(self):
         obj = WeightedMAPE()
-        assert obj.separable is True
         assert obj.linearizable is True
-        assert obj.prepare(np.ones((2, 2)), np.ones(2)).separable is True
 
 
 class TestGetObjective:

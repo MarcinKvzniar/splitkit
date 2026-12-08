@@ -17,6 +17,12 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The `sgkf` baseline tries every feasible number of folds and keeps the cheapest
   split, instead of deriving one number from the rarest class. `n_folds=` fixes it.
 
+### Removed
+
+- `PreparedObjective.row()` and the `separable` flag on `Objective` and
+  `PreparedObjective` (unused by all strategies). As a consequence,
+  `isinstance(prepared, LinearObjective)` no longer requires `row` or `separable`.
+
 ### Fixed
 
 - The `sgkf` baseline could leave a split without any fold, so the published

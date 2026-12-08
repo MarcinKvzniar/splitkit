@@ -81,17 +81,15 @@ class TestDeltaCost:
 
             vec = problem.vectors[g]
             before = prepared.total(counts)
-            row_before = prepared.row(counts[old_s], old_s) + prepared.row(
-                counts[new_s], new_s
-            )
+            rows_before = prepared.rows(counts)
+            row_before = float(rows_before[old_s] + rows_before[new_s])
 
             counts[old_s] -= vec
             counts[new_s] += vec
 
             after = prepared.total(counts)
-            row_after = prepared.row(counts[old_s], old_s) + prepared.row(
-                counts[new_s], new_s
-            )
+            rows_after = prepared.rows(counts)
+            row_after = float(rows_after[old_s] + rows_after[new_s])
 
             assert (row_after - row_before) == pytest.approx(
                 after - before, rel=1e-9, abs=1e-9
