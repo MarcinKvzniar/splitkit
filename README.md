@@ -268,6 +268,20 @@ run, with the caveat in ‡ about what its column has and has not proved.
 Details, datasets and how to reproduce them are in
 [`benchmarks/`](https://github.com/MarcinKvzniar/splitkit/tree/main/benchmarks).
 
+## Development
+
+```bash
+uv sync --all-extras
+uv run ruff check .          # lint
+uv run ruff format .         # formatting; CI checks it with --check
+uv run mypy                  # strict type checking
+uv run pytest                # add --cov=splitkit --cov-fail-under=100 for the CI gate
+```
+
+The formatter owns layout, so run `ruff format .` before opening a pull request;
+CI fails on anything it would change. Tests must keep `src/splitkit` at 100%
+statement coverage.
+
 ## Citing
 
 If splitkit helps your research, please cite it; GitHub's "Cite this repository"
