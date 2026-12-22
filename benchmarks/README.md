@@ -9,6 +9,7 @@ ones. They live outside the package and are not shipped in the wheel.
 uv sync --all-extras
 uv run python -m benchmarks.run_benchmark              # every dataset built locally
 uv run python -m benchmarks.run_benchmark isic bcss    # a subset
+uv run python -m benchmarks.run_benchmark --time 60    # equal wall clock instead
 ```
 
 Each stochastic strategy runs with 10 seeds (42–51) under a 300,000-evaluation
@@ -16,16 +17,40 @@ budget and a 70/15/15 target. The exact solver runs once, with 20 seconds. The
 runner fails if any split comes out empty. Reports and convergence plots go to
 `results/`.
 
+An evaluation budget is not a time budget: differential evolution takes minutes
+where annealing takes a second, so equal evaluations flatter the slower strategy.
+`--time SECONDS` gives every strategy the same wall clock instead, and writes to
+`*_time<N>s` filenames so the two sets of numbers never overwrite each other. It
+is a ceiling rather than a spend — the SGKF baseline and the exact solver stop
+when they are finished, and only the searches use all of it.
+
+Every report names the CPU, core count, OS and library versions it was produced
+on, and carries the exact solver's lower bound, its optimality gap and whether
+optimality was proved. The exact column is machine-dependent: a 20-second limit
+buys more search on faster hardware, so a cost without its gap says little.
+
 ## Results
 
 Mean cost ± standard deviation (lower is better). Exact runs once.
 
 SGKF is scikit-learn's `StratifiedGroupKFold` with its folds binned into the target
-ratios, and its quality depends strongly on the number of folds. "SGKF (best)" tries
-every number that gives each split a fold, up to 20, and keeps the split with the
-lowest cost. "SGKF (20)" always uses 20 folds, the number that matches 70/15/15
-exactly. Multi-label and count data are expanded into single-label items, at most
-300,000 in total.
+ratios, and its quality depends strongly on the number of folds. The table below
+was measured after 0.1.0, once the fold count was fixed (`929ad2a`), with two
+columns: "SGKF (best)" — every fold count that gives each split a fold, up to 20,
+cheapest kept — and "SGKF (20)", always 20 folds, the number matching 70/15/15
+exactly.
+
+Picking the cheapest fold count scores the baseline **on splitkit's own objective**,
+which is not a choice a `StratifiedGroupKFold` user can make, so it is an upper
+bound on the baseline rather than ordinary use. The runner now reports ordinary use
+as its headline `SGKF` column — one call at the fold count whose ratios fit the
+request best, which is what `SGKFBaseline(tune=False)` does — and keeps the tuned
+variant beside it as `SGKF-best`. "SGKF (20)" is gone: in the table below it never
+beat "SGKF (best)", tied with it on three of the nine datasets and lost on the
+other six, so it cost a column without settling anything.
+
+Multi-label and count data are expanded into single-label items, at most 300,000
+in total.
 
 | dataset | annealing | exact (20 s) | evolution | SGKF (best) | SGKF (20) | random |
 |---|---|---|---|---|---|---|
@@ -43,7 +68,11 @@ exactly. Multi-label and count data are expanded into single-label items, at mos
 \* CelebA has more than 10,000 distinct groups, so the exact strategy hands over to
 annealing.
 
-Costs are comparable within a row, not across datasets.
+Costs are comparable within a row, not across datasets. The table was measured
+with inverse-frequency class weights, the 0.1.0 default; `class_weights` now
+defaults to `"uniform"`, which changes which assignments the cost prefers, so the
+table is re-measured before 0.2.0 and the rankings in it hold for the old
+weighting only.
 
 Cost is what splitkit's strategies minimise and the others do not, so each report in
 `results/` also lists metrics that depend on no objective
