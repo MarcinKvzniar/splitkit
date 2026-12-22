@@ -127,17 +127,23 @@ def _fallback(
     reason: str,
     lower_bound: float | None = None,
 ) -> Outcome:
-    """Warn, then solve with annealing on the evaluation budget."""
+    """Warn, then solve with annealing under the caller's budget."""
     warnings.warn(
         f"Exact solver: {reason}; using annealing instead. Allow more time, raise "
         f"max_types, or use strategy='annealing'.",
         RuntimeWarning,
         stacklevel=4,
     )
+    # The caller's time limit and target cost carry over: a caller who asked for a
+    # time budget must not get an unbounded evaluation run just because the solver
+    # handed over. Only the evaluation ceiling needs a default, since a time-limited
+    # budget sets none.
     fallback = SimulatedAnnealing().run(
         problem,
         Budget(
             max_evals=budget.max_evals or DEFAULT_MAX_EVALS,
+            time_limit=budget.time_limit,
+            target_cost=budget.target_cost,
             on_progress=budget.on_progress,
         ),
         rng,

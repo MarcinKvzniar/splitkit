@@ -12,6 +12,7 @@ from _helpers import make_dataset
 from splitkit import split
 from splitkit.problem import Budget, SplitProblem
 from splitkit.strategies import Outcome, get_strategy
+from splitkit.strategies.annealing import SimulatedAnnealing
 from splitkit.strategies.exact import _expand
 
 pytestmark = pytest.mark.exact
@@ -120,6 +121,22 @@ class TestLimits:
             out = engine.run(tiny_problem, Budget(max_evals=500), np.random.default_rng(0))
         assert out.cost == pytest.approx(tiny_problem.evaluate(out.assignment), rel=1e-9)
         assert out.lower_bound is None
+
+    def test_fallback_keeps_the_callers_time_limit(self, tiny_problem, monkeypatch):
+        """Handing over to annealing must not turn a time budget into an unbounded
+        evaluation run: an equal-time comparison would silently stop being equal."""
+        seen = {}
+
+        def capture(self, problem, budget, rng, warm_start=None):
+            seen["budget"] = budget
+            return Outcome(assignment=np.zeros(problem.n_groups, dtype=np.intp), cost=0.0)
+
+        monkeypatch.setattr(SimulatedAnnealing, "run", capture)
+        engine = get_strategy("exact", max_types=2)
+        with pytest.warns(RuntimeWarning, match="max_types=2"):
+            engine.run(tiny_problem, Budget(time_limit=0.25), np.random.default_rng(0))
+
+        assert seen["budget"].time_limit == 0.25
 
     def test_rejects_nonlinear_objectives(self, tiny):
         class Squared:
