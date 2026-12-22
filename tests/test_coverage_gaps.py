@@ -161,6 +161,28 @@ class TestSGKFFolds:
         for n_folds in (7, 13, 20):
             assert swept.cost <= self._run(data, n_folds=n_folds)[1].cost
 
+    def test_tune_false_evaluates_once_and_can_lose_to_tuned(self):
+        """tune=False runs only the best-ratio-fit fold count; tune=True can beat it."""
+        data = make_dataset(np.random.default_rng(1).integers(0, 30, (80, 6)))
+        _, tuned = self._run(data)
+        _, untuned = self._run(data, tune=False)
+        _, exact_fit = self._run(data, n_folds=20)
+
+        assert untuned.n_evals == 1
+        assert tuned.n_evals > 1
+        assert tuned.cost < untuned.cost
+        np.testing.assert_array_equal(untuned.assignment, exact_fit.assignment)
+        assert untuned.cost == pytest.approx(exact_fit.cost)
+
+    def test_tune_false_honours_explicit_n_folds(self):
+        data = make_dataset(np.random.default_rng(1).integers(0, 30, (80, 6)))
+        _, untuned = self._run(data, n_folds=7, tune=False)
+        _, tuned = self._run(data, n_folds=7, tune=True)
+
+        assert untuned.n_evals == 1
+        np.testing.assert_array_equal(untuned.assignment, tuned.assignment)
+        assert untuned.cost == pytest.approx(tuned.cost)
+
     @pytest.mark.parametrize("n_folds", [None, 3])
     def test_a_ratio_too_small_for_the_folds_still_fills_every_split(self, n_folds):
         data = make_dataset([[4, 4]] * 8)

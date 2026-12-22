@@ -32,9 +32,12 @@ class SGKFBaseline(Strategy):
     """scikit-learn's ``StratifiedGroupKFold``, binned into the requested ratios.
 
     A benchmark baseline: it materialises a per-item table (downscaled above
-    300k items), so it is slow and approximate. Quality depends strongly on the
-    number of folds, so every feasible number is tried (one evaluation each, best
-    ratio fit first) and the cheapest split is kept.
+    300k items), so it is slow and approximate. With ``tune=True`` (default),
+    every feasible fold count is tried (one evaluation each, best ratio fit
+    first) and the split cheapest on splitkit's objective is kept — an upper
+    bound on the baseline rather than ordinary use, since a standalone
+    ``StratifiedGroupKFold`` user cannot select by splitkit's cost. With
+    ``tune=False``, only the best-ratio-fit fold count is evaluated once.
 
     Parameters
     ----------
@@ -42,15 +45,22 @@ class SGKFBaseline(Strategy):
         Most folds to try; raised if the smallest ratio needs more.
     n_folds
         Use exactly this many folds instead of trying several.
+    tune
+        If ``True`` (default), try all feasible fold counts and keep the
+        cheapest split on splitkit's objective. If ``False``, evaluate only
+        the single fold count whose induced ratios best fit ``ratios``.
     """
 
     name = "sgkf"
     deterministic = False
     requires = ("sklearn",)
 
-    def __init__(self, max_folds: int = 20, n_folds: int | None = None) -> None:
+    def __init__(
+        self, max_folds: int = 20, n_folds: int | None = None, tune: bool = True
+    ) -> None:
         self.max_folds = max_folds
         self.n_folds = n_folds
+        self.tune = tune
 
     def run(
         self,
@@ -81,7 +91,10 @@ class SGKFBaseline(Strategy):
         best_assignment, best_cost = np.empty(0, dtype=np.intp), float("inf")
         cost_history: list[tuple[int, float]] = []
         n_evals = 0
-        for folds_per_split in self._candidates(problem, fold_limit):
+        candidates = self._candidates(problem, fold_limit)
+        if not self.tune:
+            candidates = candidates[:1]
+        for folds_per_split in candidates:
             cv = StratifiedGroupKFold(sum(folds_per_split), shuffle=True, random_state=seed)
             fold_to_split = np.repeat(np.arange(k), folds_per_split)
             assignment = np.empty(problem.n_groups, dtype=np.intp)

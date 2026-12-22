@@ -268,6 +268,10 @@ class TestRegistry:
         s = get_strategy("annealing", initial_temp=50.0)
         assert s.params()["initial_temp"] == 50.0
 
+    def test_sgkf_tune_param_default_and_override(self):
+        assert get_strategy("sgkf").params()["tune"] is True
+        assert get_strategy("sgkf", tune=False).params()["tune"] is False
+
 
 class TestStrategyValidation:
     @pytest.mark.parametrize(
