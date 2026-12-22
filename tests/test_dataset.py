@@ -41,6 +41,17 @@ class TestValidation:
         with pytest.raises(ValueError, match="non-negative"):
             make_dataset([[1.0, -2.0], [3.0, 4.0]])
 
+    @pytest.mark.parametrize("bad", [np.nan, np.inf])
+    def test_non_finite_counts_rejected(self, bad):
+        """NaN is not caught by the non-negativity check, and makes every cost NaN."""
+        with pytest.raises(ValueError, match="finite"):
+            make_dataset([[1.0, bad], [3.0, 4.0]])
+
+    @pytest.mark.parametrize("bad", [np.nan, -1.0])
+    def test_bad_group_sizes_rejected(self, bad):
+        with pytest.raises(ValueError, match="finite and non-negative"):
+            make_dataset([[1.0, 2.0], [3.0, 4.0]], sizes=[bad, 7.0])
+
     def test_is_frozen(self, tiny):
         import dataclasses
 

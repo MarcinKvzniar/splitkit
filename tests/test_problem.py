@@ -112,12 +112,28 @@ class TestCountMatrix:
 class TestWeights:
     def test_inverse_frequency_favours_rare_classes(self):
         data = make_dataset([[100, 1], [100, 1], [100, 1], [100, 1]])
-        p = SplitProblem.build(data, (0.5, 0.5))
+        p = SplitProblem.build(data, (0.5, 0.5), class_weights="inverse_frequency")
         assert p.weights[1] > p.weights[0]
 
     def test_uniform_weights_are_equal(self, tiny):
         p = SplitProblem.build(tiny, (0.5, 0.5), class_weights="uniform")
         np.testing.assert_allclose(p.weights, 1.0)
+
+    def test_uniform_is_the_default(self):
+        """On imbalanced classes the two schemes differ, so this pins the default."""
+        data = make_dataset([[60, 1], [30, 1], [10, 2]])
+        default = SplitProblem.build(data, (0.5, 0.5))
+        np.testing.assert_allclose(default.weights, 1.0)
+
+        by_frequency = SplitProblem.build(
+            data, (0.5, 0.5), class_weights="inverse_frequency"
+        )
+        assert by_frequency.weights[1] > by_frequency.weights[0]
+        # and they rank assignments differently
+        assert default.evaluate(np.array([0, 1, 1])) < default.evaluate(np.array([1, 1, 0]))
+        assert by_frequency.evaluate(np.array([1, 1, 0])) < by_frequency.evaluate(
+            np.array([0, 1, 1])
+        )
 
     def test_explicit_weights_used(self, tiny):
         w = np.array([1.0, 2.0, 3.0])
@@ -138,7 +154,9 @@ class TestWeights:
             SplitProblem.build(tiny, (0.5, 0.5), class_weights=np.array([1.0, -1, 1]))
 
     def test_normalize_gives_mean_one(self, tiny):
-        p = SplitProblem.build(tiny, (0.5, 0.5), weight_normalize=True)
+        p = SplitProblem.build(
+            tiny, (0.5, 0.5), class_weights="inverse_frequency", weight_normalize=True
+        )
         assert p.weights[p.weights > 0].mean() == pytest.approx(1.0)
 
     def test_normalize_makes_datasets_comparable(self):
@@ -146,16 +164,19 @@ class TestWeights:
         which is what made costs incomparable across datasets."""
         small = make_dataset([[10, 5], [8, 6], [9, 4], [7, 7]])
         big = make_dataset([[10000, 5000], [8000, 6000], [9000, 4000], [7000, 7000]])
-        ps = SplitProblem.build(small, (0.5, 0.5), weight_normalize=True)
-        pb = SplitProblem.build(big, (0.5, 0.5), weight_normalize=True)
+        kwargs = dict(class_weights="inverse_frequency", weight_normalize=True)
+        ps = SplitProblem.build(small, (0.5, 0.5), **kwargs)
+        pb = SplitProblem.build(big, (0.5, 0.5), **kwargs)
         assert ps.weights[ps.weights > 0].mean() == pytest.approx(
             pb.weights[pb.weights > 0].mean()
         )
 
     def test_clip_caps_extreme_weights(self):
         data = make_dataset([[1000, 1000, 1]] * 5)
-        base = SplitProblem.build(data, (0.5, 0.5))
-        clipped = SplitProblem.build(data, (0.5, 0.5), weight_clip=50.0)
+        base = SplitProblem.build(data, (0.5, 0.5), class_weights="inverse_frequency")
+        clipped = SplitProblem.build(
+            data, (0.5, 0.5), class_weights="inverse_frequency", weight_clip=50.0
+        )
         assert clipped.weights.max() < base.weights.max()
 
     @pytest.mark.parametrize("bad", [0, -5, 101])
@@ -213,6 +234,26 @@ class TestSizeWeight:
     def test_negative_rejected(self, tiny):
         with pytest.raises(ValueError, match="non-negative"):
             SplitProblem.build(tiny, (0.5, 0.5), size_weight=-1.0)
+
+    @pytest.mark.parametrize("bad", [np.nan, np.inf])
+    def test_non_finite_rejected(self, tiny, bad):
+        """NaN passes both comparisons, so it would quietly drop the size column
+        instead of being rejected; infinity makes every cost infinite."""
+        with pytest.raises(ValueError, match="finite and non-negative"):
+            SplitProblem.build(tiny, (0.5, 0.5), size_weight=bad)
+
+    def test_breaks_ties_the_classes_leave_open(self):
+        """Identical class vectors with unequal item counts: only the size column
+        can tell the balanced split from the skewed one."""
+        data = make_dataset([[1, 1]] * 4, sizes=[4, 2, 2, 4])
+        balanced = np.array([0, 0, 1, 1])  # 6 items each
+        skewed = np.array([0, 1, 1, 0])  # 8 against 4
+
+        with_size = SplitProblem.build(data, (0.5, 0.5), size_weight=1.0)
+        assert with_size.evaluate(balanced) < with_size.evaluate(skewed)
+
+        without_size = SplitProblem.build(data, (0.5, 0.5), size_weight=0)
+        assert without_size.evaluate(balanced) == without_size.evaluate(skewed)
 
 
 class TestBuildValidation:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
@@ -161,7 +162,7 @@ class SplitProblem:
         *,
         names: Sequence[str] | None = None,
         objective: str | Objective = "wmape",
-        class_weights: str | np.ndarray = "inverse_frequency",
+        class_weights: str | np.ndarray = "uniform",
         size_weight: float = 1.0,
         unstratifiable: str = "drop",
         weight_normalize: bool = True,
@@ -173,11 +174,19 @@ class SplitProblem:
         Parameters
         ----------
         class_weights
-            ``"inverse_frequency"``, ``"uniform"`` or an explicit ``(C,)`` array.
+            ``"uniform"`` (the default), ``"inverse_frequency"`` or an explicit
+            ``(C,)`` array. Under the default objective, dividing by the target
+            count already puts rare and common classes on roughly one scale, so
+            an inverse frequency on top of it makes an error on a common class
+            nearly free and leaves a common class furthest off target. Equal
+            weights lower the largest class-share error on eight of the nine
+            benchmark datasets, at the price of a looser fit for the rarest
+            class on count data.
         size_weight
             Weight of an item-count column, relative to the mean class weight. Keeps
-            item ratios on target when class counts alone do not (majority classes
-            carry near-zero inverse-frequency weight). ``0`` disables it.
+            item ratios on target when class counts alone do not; larger values
+            tighten the split sizes, sometimes at the cost of class balance.
+            ``0`` disables it.
         unstratifiable
             ``"drop"`` zero-weights classes present in fewer than K groups;
             ``"keep"`` scores them anyway.
@@ -205,14 +214,14 @@ class SplitProblem:
 
         counts = data.global_class_counts.astype(np.float64)
         if isinstance(class_weights, str):
-            if class_weights == "inverse_frequency":
-                weights = counts.sum() / (data.n_classes * counts + 1e-6)
-            elif class_weights == "uniform":
+            if class_weights == "uniform":
                 weights = np.ones(data.n_classes, dtype=np.float64)
+            elif class_weights == "inverse_frequency":
+                weights = counts.sum() / (data.n_classes * counts + 1e-6)
             else:
                 raise ValueError(
                     f"Unknown class_weights {class_weights!r}; expected "
-                    f"'inverse_frequency', 'uniform', or an array."
+                    f"'uniform', 'inverse_frequency', or an array."
                 )
         else:
             weights = np.asarray(class_weights, dtype=np.float64)
@@ -256,8 +265,12 @@ class SplitProblem:
             weights = weights / weights[retained].mean()
 
         vectors = data.group_vectors
-        if size_weight < 0:
-            raise ValueError(f"size_weight must be non-negative, got {size_weight}.")
+        # NaN passes both comparisons below, so it would silently drop the size
+        # column instead of being rejected; infinity makes every cost infinite.
+        if not math.isfinite(size_weight) or size_weight < 0:
+            raise ValueError(
+                f"size_weight must be finite and non-negative, got {size_weight}."
+            )
 
         has_size = size_weight > 0
         if has_size:

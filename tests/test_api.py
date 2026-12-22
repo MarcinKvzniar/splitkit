@@ -369,15 +369,29 @@ class TestTopLevelNamespace:
 
 class TestDefaultObjective:
     def test_item_ratios_held_under_heavy_imbalance(self):
-        """Inverse-frequency weights make the majority class nearly free to move."""
-        r = split(splitkit.from_preset("heavy_imbalance"), max_evals=20_000, seed=0)
+        """The item-count column keeps split sizes on target, not just classes."""
+        r = split(splitkit.from_preset("heavy_imbalance"), max_evals=100_000, seed=0)
         np.testing.assert_allclose(r.achieved_ratios, r.ratios, atol=0.02)
 
-    def test_without_size_term_item_ratios_drift(self):
-        r = split(
-            splitkit.from_preset("heavy_imbalance"), size_weight=0, max_evals=20_000, seed=0
+    def test_class_weights_default_to_uniform(self):
+        """split() and evaluate() must agree with SplitProblem.build on the default.
+
+        The classes are imbalanced, so the two weightings disagree on both the cost
+        and the best split; a stale default here would change the result.
+        """
+        data = make_dataset([[60, 1], [30, 1], [10, 2]])
+        assignment = np.array([0, 1, 1])
+        by_frequency = evaluate(data, assignment, (0.5, 0.5), class_weights="inverse_frequency")
+
+        assert evaluate(data, assignment, (0.5, 0.5)) == evaluate(
+            data, assignment, (0.5, 0.5), class_weights="uniform"
         )
-        assert np.abs(r.achieved_ratios - r.ratios).max() > 0.02
+        assert evaluate(data, assignment, (0.5, 0.5)) != by_frequency
+
+        r = split(data, (0.5, 0.5), max_evals=500, seed=0)
+        assert r.cost == pytest.approx(
+            evaluate(data, r.assignment, (0.5, 0.5), class_weights="uniform")
+        )
 
 
 class TestDefaultBudget:

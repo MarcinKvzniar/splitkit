@@ -109,6 +109,11 @@ class GroupedDataset:
             )
         if np.any(self.group_vectors < 0):
             raise ValueError("group_vectors must be non-negative.")
+        # NaN passes the comparison above and would make every cost NaN.
+        if not np.all(np.isfinite(self.group_vectors)):
+            raise ValueError("group_vectors must all be finite.")
+        if not np.all(np.isfinite(self.group_sizes)) or np.any(self.group_sizes < 0):
+            raise ValueError("group_sizes must all be finite and non-negative.")
 
     @property
     def n_groups(self) -> int:

@@ -74,7 +74,7 @@ class TestObjectiveRanksSplitsCorrectly:
     def test_rare_class_weighting_changes_the_optimum(self):
         """Inverse-frequency weighting should prioritise balancing the rare class."""
         data = make_dataset([[50, 1], [50, 1], [50, 0], [50, 0]])
-        weighted = SplitProblem.build(data, (0.5, 0.5))
+        weighted = SplitProblem.build(data, (0.5, 0.5), class_weights="inverse_frequency")
         uniform = SplitProblem.build(data, (0.5, 0.5), class_weights="uniform")
 
         assignment, _ = brute_force(weighted)
