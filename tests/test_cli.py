@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from splitkit import split
 from splitkit.cli import main
 
 FAST = ["--max-evals", "2000", "--seed", "0"]
@@ -80,6 +81,27 @@ class TestSplitting:
         assert code == 0
         assert set(read_output(out)["split"]) == {"fit", "holdout"}
 
+    @pytest.mark.parametrize(
+        "flags, class_weights, size_weight",
+        [
+            ([], "uniform", 1.0),
+            (["--class-weights", "inverse_frequency"], "inverse_frequency", 1.0),
+            (["--size-weight", "0.5"], "uniform", 0.5),
+            (["--class-weights", "uniform", "--size-weight", "0"], "uniform", 0.0),
+        ],
+    )
+    def test_weights_match_api(self, capsys, csv, frame, flags, class_weights, size_weight):
+        code, out, _ = run(
+            capsys, csv, "--group-col", "patient", "--label-col", "diagnosis", *flags, *FAST,
+        )
+        assert code == 0
+        expected = split(
+            frame, group_col="patient", label_col="diagnosis", seed=0, max_evals=2000,
+            class_weights=class_weights, size_weight=size_weight,
+        )
+        expected_labels = expected.assign_column(frame, "patient")["split"]
+        assert read_output(out)["split"].tolist() == expected_labels.tolist()
+
     def test_seed_makes_output_reproducible(self, capsys, csv):
         argv = [csv, "--group-col", "patient", "--label-col", "diagnosis", *FAST]
         assert run(capsys, *argv)[1] == run(capsys, *argv)[1]
@@ -112,6 +134,17 @@ class TestSplitting:
 
 
 class TestErrors:
+    @pytest.mark.parametrize("bad", ["-1", "nan", "inf"])
+    def test_bad_size_weight_is_reported_cleanly(self, capsys, csv, bad):
+        """``--size-weight`` takes any float, so nan and inf reach the library; nan
+        passes both comparisons there and would quietly drop the size column."""
+        code, _, err = run(
+            capsys, csv, "--group-col", "patient", "--label-col", "diagnosis",
+            "--size-weight", bad,
+        )
+        assert code == 1
+        assert "size_weight must be finite and non-negative" in err
+
     def test_missing_column_is_reported_cleanly(self, capsys, csv):
         code, _, err = run(capsys, csv, "--group-col", "nope", "--label-col", "diagnosis")
         assert code == 1
@@ -145,6 +178,8 @@ class TestErrors:
             ["--label-col", "diagnosis"],
             ["--group-col", "patient"],
             ["--group-col", "patient", "--label-col", "diagnosis", "--ratios", "a,b"],
+            ["--group-col", "patient", "--label-col", "diagnosis", "--class-weights", "unknown"],
+            ["--group-col", "patient", "--label-col", "diagnosis", "--size-weight", "abc"],
             ["--group-col", "patient", "--label-col", "d", "--label-cols", "a,b"],
         ],
     )

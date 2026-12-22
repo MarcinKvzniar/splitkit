@@ -52,6 +52,11 @@ def _parser() -> argparse.ArgumentParser:
                         help="comma-separated shares (default: 0.7,0.15,0.15)")
     search.add_argument("--names", type=_names, help="comma-separated split names")
     search.add_argument("--strategy", default="annealing", choices=list_strategies())
+    search.add_argument("--class-weights", choices=["uniform", "inverse_frequency"], default="uniform",
+                        help="weight classes equally (default) or favour rare ones; "
+                             "'inverse_frequency' reproduces splits made before 0.2.0")
+    search.add_argument("--size-weight", type=float, metavar="FLOAT", default=1.0,
+                        help="penalty for missing target split sizes (default: 1.0, 0 to disable)")
     search.add_argument("--seed", type=int)
     search.add_argument("--max-evals", type=int)
     search.add_argument("--time-budget", type=float, help="seconds")
@@ -87,6 +92,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             args.ratios,
             names=args.names,
             strategy=args.strategy,
+            class_weights=args.class_weights,
+            size_weight=args.size_weight,
             seed=args.seed,
             max_evals=args.max_evals,
             time_budget=args.time_budget,
