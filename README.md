@@ -5,17 +5,21 @@
 Many datasets are grouped: several images per patient, many tiles per slide, many
 photos per person. Every item of a group must land in the same split, or the model
 is tested on data it has effectively seen. Keeping groups whole makes class balance
-hard, especially with rare classes and uneven group sizes, and scikit-learn's
-`StratifiedGroupKFold` only offers equal folds, single labels, and a greedy
-heuristic. splitkit treats the split as an optimisation problem and solves it
-directly.
+hard, especially with rare classes and uneven group sizes. splitkit states the
+split as an optimisation problem, solves it directly, and then measures how
+balanced the result actually is.
 
 - Groups never cross splits, by construction.
 - Any ratios and any number of splits: `{"train": 0.7, "val": 0.15, "test": 0.15}`.
 - Single-label, multi-label, and count data (such as pixel counts per class).
-- A quality report on every split, and a proven optimum for problems up to a few
-  thousand distinct groups.
+- Numbers for the balance you got, not just a split: class-share, prevalence and
+  size errors from `result.metrics()`, comparable across tools.
+- A proven optimum for problems up to a few thousand distinct groups.
 - Works on DataFrames, plain arrays, or CSV files from the command line.
+
+If you already use scikit-learn's `StratifiedGroupKFold`, splitkit covers the
+cases it is not built for: unequal splits rather than equal folds, multi-label
+and count targets, and a balance you can put a number on.
 
 ## Install
 
@@ -57,13 +61,13 @@ df_train, df_val, df_test = df.iloc[train], df.iloc[val], df.iloc[test]
 ```text
 ====================================================================
 Split: dataset  (3 splits, 299 groups, 3 classes)
-Strategy: annealing   cost: 0.0917532
+Strategy: annealing   cost: 0.0469014
 Evaluations: 300,000   time: 1.34s
 --------------------------------------------------------------------
 split           groups       items   requested    achieved
-train              197       1,400      70.0%       70.0%
-val                 51         300      15.0%       15.0%
-test                51         300      15.0%       15.0%
+train              196       1,400      70.0%       70.0%
+val                 49         300      15.0%       15.0%
+test                54         300      15.0%       15.0%
 --------------------------------------------------------------------
 Worst class balance: 'melanoma' in 'val' off target by 1.6%
 Class shares off target by at most 0.53 pp, 0.14 pp on average
@@ -167,7 +171,7 @@ progress bar and then the quality report on stderr; `-q` silences both. Run
 |---|---|
 | `annealing` (default) | Any size. Simulated annealing whose schedule adapts to the budget. |
 | `exact` | Up to a few thousand *distinct* groups. Mixed-integer programming via HiGHS: a proven optimum, or the best split found plus a lower bound when time runs out. Identical groups are merged, so 70k single-visit patients may be only a few hundred types. Above 10,000 types it warns and uses annealing. |
-| `evolution` | Very large datasets, when minutes are acceptable. Differential evolution; it was best on CelebA's 10k groups. |
+| `evolution` | Very large datasets, when minutes are acceptable. Differential evolution; it reaches a lower cost than annealing on CelebA's 10k groups under an equal *evaluation* budget, but not under an equal time budget. |
 | `random`, `sgkf` | Baselines: random search and scikit-learn's `StratifiedGroupKFold` (`sgkf` needs `splitkit[sklearn]`). |
 
 ```python
@@ -185,9 +189,21 @@ minimises the weighted relative error
 cost = Σ_s Σ_c  w_c · |actual[s,c] − target[s,c]| / (target[s,c] + 1)
 ```
 
-The weights `w_c` are inverse class frequencies, normalised to mean 1, so rare
-classes count as much as common ones. One extra column tracks item counts, so the
-split sizes stay on target too. Classes present in fewer groups than there are
+The weights `w_c` are equal by default. Dividing by the target count already puts
+a rare class's error on roughly the same scale as a common class's; an inverse
+frequency on top of that makes an error on a *common* class almost free, so the
+search tends to trade its balance away and leave a common class furthest off. On
+ISIC 2020 the class furthest off its requested share misses by 11.4 pp under
+inverse-frequency weights — it is `nevus`, one image in six — and 1.8 pp under
+equal weights, where `nevus` itself lands within 0.01 pp and no rare class is
+worse off than before. On count data the trade can run the other way: on BCSS,
+equal weights move `lymphatics`, the rarest class scored, from 1.1 pp to
+12.1 pp. Pass `class_weights="inverse_frequency"` when one rare class matters
+more to you than the overall worst case, or your own `(C,)` array.
+
+One extra column tracks item counts, so the split sizes stay on target too; equal
+weights hold them slightly less tightly (on BCSS 0.37 pp rather than 0.04 pp), and
+`size_weight=2` halves that again. Classes present in fewer groups than there are
 splits cannot appear in every split; they are left out of the cost and listed in
 the report.
 
@@ -197,10 +213,16 @@ few large groups, a perfect ratio may not exist. Use
 
 ## Benchmarks
 
-Cost on a 70/15/15 split (lower is better), averaged over 10 seeds with 300k
-evaluations each. Exact gets 20 seconds.
+How much balance each strategy buys on a 70/15/15 split, as the cost splitkit
+minimises (lower is better), averaged over 10 seeds with 300k evaluations each;
+exact gets 20 seconds. Cost is splitkit's own objective, so the honest reading is
+"how close to the requested split did it get", not a scoreboard: the reports in
+`results/` carry the objective-independent metrics beside every row. These
+numbers were measured with inverse-frequency class weights, the 0.1.0 default,
+and the weights decide which assignments the cost prefers, so both the costs and
+the ranking can move with them; the tables are re-measured before 0.2.0.
 
-| dataset | groups | annealing | exact | evolution | `StratifiedGroupKFold`† |
+| dataset | groups | annealing | exact‡ | evolution§ | `StratifiedGroupKFold`† |
 |---|---|---|---|---|---|
 | CelebA | 10,177 | 0.215 | 0.215\* | **0.154** | 1.055 |
 | ISIC 2020 | 2,056 | 0.589 | **0.583** | **0.583** | 0.803 |
@@ -212,14 +234,36 @@ evaluations each. Exact gets 20 seconds.
 
 \* More than 10,000 distinct groups, so the exact strategy hands over to annealing.
 
-† The best of up to 16 fold counts. A fixed 20 folds does as well on CelebA and
-worse on the rest, up to 49.3 on BCSS.
+‡ One run per dataset on one machine, with no optimality gap recorded — read it as
+a good split, not a proven one. Re-running `synth_mild_imbalance` gave 0.232 where
+the published figure is 0.143, putting it behind annealing's 0.122; a reviewer's
+`synth_large_complex` run gave 0.562 against the 0.410 printed above. Only
+`synth_concentrated` has been proved optimal. The runner now records
+the lower bound, the gap and whether optimality was proved, and names the
+hardware; 0.2.0 publishes those for all nine datasets.
 
-Even with the fold count tuned per dataset, scikit-learn's `StratifiedGroupKFold`
-costs 1.4–8.5 times as much as annealing on the benchmark datasets. It comes closest
-on ISIC, where 60% of patients have images of a single class. The exact solver is
-best wherever it can run, and differential evolution wins on the largest dataset if
-you can spend minutes rather than seconds.
+§ Measured at an equal *evaluation* budget, the only budget this table spends.
+Wall clock is not equal, and equalising it reverses the result: on CelebA, one
+seed, annealing reached 0.054 against differential evolution's 0.168 at 238 s
+each, and 0.019 against 0.186 at 233 s each under the new default weights. Across six
+datasets at equal time those weights put annealing ahead on five and level on
+ISIC. Single-seed probes, not the 10-seed means this table reports; the runner
+takes `--time SECONDS` and 0.2.0 publishes the full measurement.
+
+† An upper bound on the baseline rather than ordinary use: for each dataset it
+runs every fold count that gives each split a fold, up to 16 of them, and keeps
+whichever split scores best **on splitkit's objective** — a choice a real
+`StratifiedGroupKFold` user has no way to make. A fixed 20 folds does as well on
+CelebA and worse on the rest, up to 49.3 on BCSS. The runner now reports ordinary
+single-call use at the baseline's own best-fitting fold count as its headline
+`SGKF` column and this tuned one as `SGKF-best`; 0.2.0 publishes both.
+
+Read the gap as what a direct optimiser adds on top of a greedy fold assignment,
+not as a defect of scikit-learn: even tuned this way, and given 0.5 to 49 s
+against annealing's 1.3 s, the fold-based split costs 1.4 to 8.5 times as much.
+It comes closest on ISIC, where 60% of patients have images of a single class
+and the greedy choice is nearly forced. The exact solver leads wherever it can
+run, with the caveat in ‡ about what its column has and has not proved.
 
 Details, datasets and how to reproduce them are in
 [`benchmarks/`](https://github.com/MarcinKvzniar/splitkit/tree/main/benchmarks).
