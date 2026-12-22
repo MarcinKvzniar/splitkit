@@ -79,14 +79,14 @@ class SplitProblem:
     search uses it rather than ``data.group_vectors``.
     """
 
-    data:            GroupedDataset
-    names:           tuple[str, ...]
-    ratios:          np.ndarray                  # (K,)
-    vectors:         np.ndarray                  # (G, C') C-contiguous float64
-    weights:         np.ndarray                  # (C',)
-    target:          np.ndarray                  # (K, C')
-    objective:       Objective
-    prepared:        PreparedObjective = field(repr=False)
+    data: GroupedDataset
+    names: tuple[str, ...]
+    ratios: np.ndarray  # (K,)
+    vectors: np.ndarray  # (G, C') C-contiguous float64
+    weights: np.ndarray  # (C',)
+    target: np.ndarray  # (K, C')
+    objective: Objective
+    prepared: PreparedObjective = field(repr=False)
     dropped_classes: tuple[str, ...] = ()
     has_size_column: bool = False
 
@@ -200,15 +200,11 @@ class SplitProblem:
 
         split_names = tuple(names) if names is not None else default_names(k)
         if len(split_names) != k:
-            raise ValueError(
-                f"Got {len(split_names)} split names for {k} ratios: {split_names}."
-            )
+            raise ValueError(f"Got {len(split_names)} split names for {k} ratios: {split_names}.")
         if len(set(split_names)) != k:
             raise ValueError(f"Split names must be unique, got {split_names}.")
         if k > data.n_groups:
-            raise ValueError(
-                f"Cannot make {k} non-empty splits from {data.n_groups} group(s)."
-            )
+            raise ValueError(f"Cannot make {k} non-empty splits from {data.n_groups} group(s).")
 
         obj = get_objective(objective)
 
@@ -227,8 +223,7 @@ class SplitProblem:
             weights = np.asarray(class_weights, dtype=np.float64)
             if weights.shape != (data.n_classes,):
                 raise ValueError(
-                    f"class_weights must have shape ({data.n_classes},), "
-                    f"got {weights.shape}."
+                    f"class_weights must have shape ({data.n_classes},), got {weights.shape}."
                 )
             if np.any(weights < 0):
                 raise ValueError("class_weights must be non-negative.")
@@ -243,16 +238,12 @@ class SplitProblem:
         threshold = k if min_groups_per_class is None else min_groups_per_class
         keep = data.class_group_counts >= threshold
         if unstratifiable == "drop":
-            dropped = tuple(
-                name for name, ok in zip(data.class_names, keep, strict=True) if not ok
-            )
+            dropped = tuple(name for name, ok in zip(data.class_names, keep, strict=True) if not ok)
             weights = weights * keep
         elif unstratifiable == "keep":
             dropped = ()
         else:
-            raise ValueError(
-                f"unstratifiable must be 'drop' or 'keep', got {unstratifiable!r}."
-            )
+            raise ValueError(f"unstratifiable must be 'drop' or 'keep', got {unstratifiable!r}.")
 
         retained = weights > 0
         if not retained.any():
@@ -268,9 +259,7 @@ class SplitProblem:
         # NaN passes both comparisons below, so it would silently drop the size
         # column instead of being rejected; infinity makes every cost infinite.
         if not math.isfinite(size_weight) or size_weight < 0:
-            raise ValueError(
-                f"size_weight must be finite and non-negative, got {size_weight}."
-            )
+            raise ValueError(f"size_weight must be finite and non-negative, got {size_weight}.")
 
         has_size = size_weight > 0
         if has_size:

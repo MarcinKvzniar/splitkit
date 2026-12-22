@@ -77,8 +77,16 @@ class TestReport:
 
     def test_report_contents(self, tiny):
         text = self.render(split(tiny, max_evals=500, seed=0))
-        for token in ("train", "val", "test", "requested", "achieved", "annealing",
-                      "Worst class balance", "6 groups"):
+        for token in (
+            "train",
+            "val",
+            "test",
+            "requested",
+            "achieved",
+            "annealing",
+            "Worst class balance",
+            "6 groups",
+        ):
             assert token in text
 
     def test_report_marks_optimum_and_gap(self, tiny):

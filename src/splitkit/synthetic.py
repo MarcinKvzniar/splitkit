@@ -78,28 +78,52 @@ def make_synthetic(
 
 PRESETS: dict[str, dict[str, Any]] = {
     "easy_balanced": dict(
-        n_groups=500, n_classes=5, total_items=10_000,
-        imbalance=0.0, groups_per_class=500, dirichlet_alpha=10.0,
+        n_groups=500,
+        n_classes=5,
+        total_items=10_000,
+        imbalance=0.0,
+        groups_per_class=500,
+        dirichlet_alpha=10.0,
     ),
     "mild_imbalance": dict(
-        n_groups=300, n_classes=10, total_items=15_000,
-        imbalance=1.0, groups_per_class=100, dirichlet_alpha=2.0,
+        n_groups=300,
+        n_classes=10,
+        total_items=15_000,
+        imbalance=1.0,
+        groups_per_class=100,
+        dirichlet_alpha=2.0,
     ),
     "few_groups": dict(
-        n_groups=100, n_classes=15, total_items=8_000,
-        imbalance=1.5, groups_per_class=20, dirichlet_alpha=0.5,
+        n_groups=100,
+        n_classes=15,
+        total_items=8_000,
+        imbalance=1.5,
+        groups_per_class=20,
+        dirichlet_alpha=0.5,
     ),
     "concentrated": dict(
-        n_groups=400, n_classes=12, total_items=20_000,
-        imbalance=1.2, groups_per_class=5, dirichlet_alpha=1.0,
+        n_groups=400,
+        n_classes=12,
+        total_items=20_000,
+        imbalance=1.2,
+        groups_per_class=5,
+        dirichlet_alpha=1.0,
     ),
     "heavy_imbalance": dict(
-        n_groups=200, n_classes=20, total_items=50_000,
-        imbalance=2.5, groups_per_class=15, dirichlet_alpha=1.0,
+        n_groups=200,
+        n_classes=20,
+        total_items=50_000,
+        imbalance=2.5,
+        groups_per_class=15,
+        dirichlet_alpha=1.0,
     ),
     "large_complex": dict(
-        n_groups=2000, n_classes=25, total_items=100_000,
-        imbalance=1.8, groups_per_class=40, dirichlet_alpha=1.0,
+        n_groups=2000,
+        n_classes=25,
+        total_items=100_000,
+        imbalance=1.8,
+        groups_per_class=40,
+        dirichlet_alpha=1.0,
     ),
 }
 
@@ -112,7 +136,5 @@ def list_presets() -> tuple[str, ...]:
 def from_preset(preset: str, *, seed: int | None = 0) -> GroupedDataset:
     """Build the named preset dataset."""
     if preset not in PRESETS:
-        raise KeyError(
-            f"Unknown preset {preset!r}. Available: {', '.join(sorted(PRESETS))}"
-        )
+        raise KeyError(f"Unknown preset {preset!r}. Available: {', '.join(sorted(PRESETS))}")
     return make_synthetic(**PRESETS[preset], name=f"synth_{preset}", seed=seed)

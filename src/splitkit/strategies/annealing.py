@@ -55,17 +55,14 @@ class SimulatedAnnealing(Strategy):
         if isinstance(cooling_rate, str):
             if cooling_rate != "auto":
                 raise ValueError(
-                    f"cooling_rate must be a number in (0, 1) or 'auto', "
-                    f"got {cooling_rate!r}."
+                    f"cooling_rate must be a number in (0, 1) or 'auto', got {cooling_rate!r}."
                 )
         elif not 0.0 < cooling_rate < 1.0:
             raise ValueError(
                 f"cooling_rate must be in the open interval (0, 1), got {cooling_rate}."
             )
         if anneal_cycles <= 0:
-            raise ValueError(
-                f"anneal_cycles must be positive, got {anneal_cycles}."
-            )
+            raise ValueError(f"anneal_cycles must be positive, got {anneal_cycles}.")
         if initial_temp <= 0.0:
             raise ValueError(f"initial_temp must be positive, got {initial_temp}.")
         if min_temp <= 0.0 or min_temp >= initial_temp:
@@ -198,7 +195,9 @@ class SimulatedAnnealing(Strategy):
                     cooling_rate = self._resolve_cooling_rate(projected)
                     rescale = self._starting_temp(largest, projected, n_groups) / initial_temp
                     initial_temp, min_temp, temp = (
-                        initial_temp * rescale, min_temp * rescale, temp * rescale
+                        initial_temp * rescale,
+                        min_temp * rescale,
+                        temp * rescale,
                     )
                     needs_calibration = False
                 if now >= deadline:

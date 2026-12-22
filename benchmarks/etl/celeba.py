@@ -33,10 +33,7 @@ def preprocess(data_dir: Path, output: Path | None = None) -> GroupedDataset:
 
     print("[CelebA] Merging attributes with identities...")
     merged = attr_df.merge(identity_df, on="image_id")
-    print(
-        f"[CelebA] {len(merged):,} images, "
-        f"{merged['identity_id'].nunique():,} identities"
-    )
+    print(f"[CelebA] {len(merged):,} images, {merged['identity_id'].nunique():,} identities")
 
     print("[CelebA] Aggregating group feature vectors...")
     data = GroupedDataset.from_dataframe(

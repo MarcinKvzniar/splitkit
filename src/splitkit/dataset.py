@@ -76,11 +76,11 @@ class GroupedDataset:
     ``group_sizes[i]`` is the number of items in group ``i``.
     """
 
-    group_ids:     np.ndarray            # (G,) unicode
-    group_vectors: np.ndarray            # (G, C) float64
-    group_sizes:   np.ndarray            # (G,) float64
-    class_names:   tuple[str, ...]
-    name:          str = "dataset"
+    group_ids: np.ndarray  # (G,) unicode
+    group_vectors: np.ndarray  # (G, C) float64
+    group_sizes: np.ndarray  # (G,) float64
+    class_names: tuple[str, ...]
+    name: str = "dataset"
     # (N,) group index per item; only set when built from item-level input.
     item_group_index: np.ndarray | None = field(default=None, repr=False)
 
@@ -88,8 +88,7 @@ class GroupedDataset:
         g, c = self.group_vectors.shape
         if self.group_ids.shape != (g,):
             raise ValueError(
-                f"group_ids has length {self.group_ids.shape[0]}, "
-                f"but group_vectors has {g} rows."
+                f"group_ids has length {self.group_ids.shape[0]}, but group_vectors has {g} rows."
             )
         if self.group_sizes.shape != (g,):
             raise ValueError(
@@ -184,8 +183,7 @@ class GroupedDataset:
         vectors = np.ascontiguousarray(group_vectors, dtype=np.float64)
         if vectors.ndim != 2:
             raise ValueError(
-                f"group_vectors must be 2-D (n_groups, n_classes), got shape "
-                f"{vectors.shape}."
+                f"group_vectors must be 2-D (n_groups, n_classes), got shape {vectors.shape}."
             )
         g, c = vectors.shape
         return cls(
@@ -253,9 +251,7 @@ class GroupedDataset:
             if _has_missing(y):
                 raise ValueError("y contains NaN or None; every item needs a label.")
             label_codes, label_values = _factorize(y)
-            vectors = _onehot_aggregate(
-                codes, label_codes, n_groups, len(label_values)
-            )
+            vectors = _onehot_aggregate(codes, label_codes, n_groups, len(label_values))
             class_names = tuple(str(v) for v in label_values)
         elif y.ndim == 2:
             values = _decode_binary(np.asarray(y, dtype=np.float64))
@@ -269,8 +265,7 @@ class GroupedDataset:
             )
             if len(class_names) != values.shape[1]:
                 raise ValueError(
-                    f"classes has {len(class_names)} entries but y has "
-                    f"{values.shape[1]} columns."
+                    f"classes has {len(class_names)} entries but y has {values.shape[1]} columns."
                 )
         else:
             raise ValueError(f"y must be 1-D or 2-D, got shape {y.shape}.")
@@ -281,9 +276,7 @@ class GroupedDataset:
             group_sizes=sizes,
             class_names=class_names,
             name=name,
-            item_group_index=(
-                codes.astype(np.int32) if track_items else None
-            ),
+            item_group_index=(codes.astype(np.int32) if track_items else None),
         )
 
     @classmethod
@@ -345,8 +338,7 @@ class GroupedDataset:
         ]
         if missing:
             raise KeyError(
-                f"Column(s) not found in the DataFrame: {missing}. "
-                f"Available: {list(df.columns)}."
+                f"Column(s) not found in the DataFrame: {missing}. Available: {list(df.columns)}."
             )
 
         if df.empty:
@@ -375,7 +367,8 @@ class GroupedDataset:
 
         if size_col is not None:
             sizes = np.bincount(
-                codes, weights=df[size_col].to_numpy(dtype=np.float64),
+                codes,
+                weights=df[size_col].to_numpy(dtype=np.float64),
                 minlength=n_groups,
             )
         else:

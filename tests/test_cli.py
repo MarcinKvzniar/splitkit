@@ -49,7 +49,9 @@ def read_output(text: str) -> pd.DataFrame:
 
 class TestSplitting:
     def test_labels_every_row_without_leakage(self, capsys, csv, frame):
-        code, out, err = run(capsys, csv, "--group-col", "patient", "--label-col", "diagnosis", *FAST)
+        code, out, err = run(
+            capsys, csv, "--group-col", "patient", "--label-col", "diagnosis", *FAST
+        )
         labelled = read_output(out)
         assert code == 0
         assert len(labelled) == len(frame)
@@ -60,8 +62,17 @@ class TestSplitting:
     def test_writes_output_file(self, capsys, csv, tmp_path):
         target = tmp_path / "out.csv"
         code, out, _ = run(
-            capsys, csv, "--group-col", "patient", "--label-col", "diagnosis",
-            "-o", str(target), "--column", "fold", *FAST,
+            capsys,
+            csv,
+            "--group-col",
+            "patient",
+            "--label-col",
+            "diagnosis",
+            "-o",
+            str(target),
+            "--column",
+            "fold",
+            *FAST,
         )
         assert code == 0
         assert out == ""
@@ -75,8 +86,17 @@ class TestSplitting:
 
     def test_custom_ratios_and_names(self, capsys, csv):
         code, out, _ = run(
-            capsys, csv, "--group-col", "patient", "--label-col", "diagnosis",
-            "--ratios", "0.8,0.2", "--names", "fit,holdout", *FAST,
+            capsys,
+            csv,
+            "--group-col",
+            "patient",
+            "--label-col",
+            "diagnosis",
+            "--ratios",
+            "0.8,0.2",
+            "--names",
+            "fit,holdout",
+            *FAST,
         )
         assert code == 0
         assert set(read_output(out)["split"]) == {"fit", "holdout"}
@@ -92,12 +112,24 @@ class TestSplitting:
     )
     def test_weights_match_api(self, capsys, csv, frame, flags, class_weights, size_weight):
         code, out, _ = run(
-            capsys, csv, "--group-col", "patient", "--label-col", "diagnosis", *flags, *FAST,
+            capsys,
+            csv,
+            "--group-col",
+            "patient",
+            "--label-col",
+            "diagnosis",
+            *flags,
+            *FAST,
         )
         assert code == 0
         expected = split(
-            frame, group_col="patient", label_col="diagnosis", seed=0, max_evals=2000,
-            class_weights=class_weights, size_weight=size_weight,
+            frame,
+            group_col="patient",
+            label_col="diagnosis",
+            seed=0,
+            max_evals=2000,
+            class_weights=class_weights,
+            size_weight=size_weight,
         )
         expected_labels = expected.assign_column(frame, "patient")["split"]
         assert read_output(out)["split"].tolist() == expected_labels.tolist()
@@ -112,7 +144,10 @@ class TestSplitting:
 
         tsv = tmp_path / "data.tsv"
         frame.to_csv(tsv, sep="\t", index=False)
-        assert run(capsys, str(tsv), "--group-col", "patient", "--label-col", "diagnosis", *FAST)[0] == 0
+        assert (
+            run(capsys, str(tsv), "--group-col", "patient", "--label-col", "diagnosis", *FAST)[0]
+            == 0
+        )
 
     def test_preserves_input_values(self, capsys, tmp_path):
         path = tmp_path / "ids.csv"
@@ -139,8 +174,14 @@ class TestErrors:
         """``--size-weight`` takes any float, so nan and inf reach the library; nan
         passes both comparisons there and would quietly drop the size column."""
         code, _, err = run(
-            capsys, csv, "--group-col", "patient", "--label-col", "diagnosis",
-            "--size-weight", bad,
+            capsys,
+            csv,
+            "--group-col",
+            "patient",
+            "--label-col",
+            "diagnosis",
+            "--size-weight",
+            bad,
         )
         assert code == 1
         assert "size_weight must be finite and non-negative" in err
@@ -161,14 +202,23 @@ class TestErrors:
     def test_unwritable_output_is_reported_cleanly(self, capsys, csv, tmp_path):
         target = tmp_path / "missing_dir" / "out.csv"
         code, _, err = run(
-            capsys, csv, "--group-col", "patient", "--label-col", "diagnosis",
-            "-o", str(target), *FAST,
+            capsys,
+            csv,
+            "--group-col",
+            "patient",
+            "--label-col",
+            "diagnosis",
+            "-o",
+            str(target),
+            *FAST,
         )
         assert code == 1
         assert "splitkit: error:" in err
 
     def test_missing_file_is_reported_cleanly(self, capsys, tmp_path):
-        code, _, err = run(capsys, str(tmp_path / "absent.csv"), "--group-col", "g", "--label-col", "y")
+        code, _, err = run(
+            capsys, str(tmp_path / "absent.csv"), "--group-col", "g", "--label-col", "y"
+        )
         assert code == 1
         assert "splitkit: error:" in err
 

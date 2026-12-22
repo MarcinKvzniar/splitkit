@@ -96,7 +96,5 @@ class TestStrategiesAgainstOracle:
         problem = SplitProblem.build(data, (0.5, 0.5))
         _, optimal = brute_force(problem)
 
-        out = get_strategy(name).run(
-            problem, Budget(max_evals=3000), np.random.default_rng(0)
-        )
+        out = get_strategy(name).run(problem, Budget(max_evals=3000), np.random.default_rng(0))
         assert out.cost >= optimal - 1e-9

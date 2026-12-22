@@ -57,9 +57,7 @@ class TestFromArrays:
     def test_counts_are_correct(self, arrays):
         d = GroupedDataset.from_arrays(*arrays)
         # a: x,y | b: x,y | c: x
-        np.testing.assert_allclose(
-            d.group_vectors, [[1, 1], [1, 1], [1, 0]]
-        )
+        np.testing.assert_allclose(d.group_vectors, [[1, 1], [1, 1], [1, 0]])
         np.testing.assert_allclose(d.group_sizes, [2, 2, 1])
 
     def test_single_label_is_onehot(self, arrays):
@@ -127,15 +125,11 @@ class TestFromArrays:
 
     def test_rejects_nan_in_2d(self):
         with pytest.raises(ValueError, match="NaN"):
-            GroupedDataset.from_arrays(
-                np.array([1, 2]), np.array([[1.0, 2.0], [np.nan, 1.0]])
-            )
+            GroupedDataset.from_arrays(np.array([1, 2]), np.array([[1.0, 2.0], [np.nan, 1.0]]))
 
     def test_class_count_mismatch(self):
         with pytest.raises(ValueError, match="classes has"):
-            GroupedDataset.from_arrays(
-                np.array([1, 2]), np.ones((2, 3)), classes=["only", "two"]
-            )
+            GroupedDataset.from_arrays(np.array([1, 2]), np.ones((2, 3)), classes=["only", "two"])
 
 
 class TestItemProvenance:
@@ -176,9 +170,7 @@ class TestItemProvenance:
         )
 
     def test_can_be_disabled(self):
-        d = GroupedDataset.from_arrays(
-            np.array([1, 1, 2]), np.array([0, 1, 0]), track_items=False
-        )
+        d = GroupedDataset.from_arrays(np.array([1, 1, 2]), np.array([0, 1, 0]), track_items=False)
         assert d.has_items is False
         assert d.n_items == d.total_items
 
@@ -188,9 +180,7 @@ class TestItemProvenance:
 
     def test_subset_drops_stale_provenance(self):
         """Retained item indices would point at the old group numbering."""
-        d = GroupedDataset.from_arrays(
-            np.array([1, 1, 2, 3]), np.array([0, 1, 0, 1])
-        )
+        d = GroupedDataset.from_arrays(np.array([1, 1, 2, 3]), np.array([0, 1, 0, 1]))
         assert d.has_items
         s = d.subset(np.array([True, False, True]))
         assert s.n_groups == 2
@@ -208,38 +198,28 @@ class TestFromDataFrame:
         )
 
     def test_single_label(self, clinical):
-        d = GroupedDataset.from_dataframe(
-            clinical, group_col="patient", label_col="dx"
-        )
+        d = GroupedDataset.from_dataframe(clinical, group_col="patient", label_col="dx")
         assert d.group_ids.tolist() == ["p1", "p2", "p3"]
         assert d.class_names == ("mel", "nev")
         np.testing.assert_allclose(d.group_vectors, [[1, 2], [1, 1], [0, 1]])
         np.testing.assert_allclose(d.group_sizes, [3, 2, 1])
 
     def test_matches_from_arrays(self, clinical):
-        a = GroupedDataset.from_dataframe(
-            clinical, group_col="patient", label_col="dx"
-        )
-        b = GroupedDataset.from_arrays(
-            clinical["patient"].to_numpy(), clinical["dx"].to_numpy()
-        )
+        a = GroupedDataset.from_dataframe(clinical, group_col="patient", label_col="dx")
+        b = GroupedDataset.from_arrays(clinical["patient"].to_numpy(), clinical["dx"].to_numpy())
         np.testing.assert_array_equal(a.group_vectors, b.group_vectors)
         np.testing.assert_array_equal(a.item_group_index, b.item_group_index)
 
     def test_multilabel(self):
         df = pd.DataFrame({"id": [1, 1, 2], "a": [1, 0, 1], "b": [0, 1, 1]})
-        d = GroupedDataset.from_dataframe(
-            df, group_col="id", label_cols=["a", "b"]
-        )
+        d = GroupedDataset.from_dataframe(df, group_col="id", label_cols=["a", "b"])
         np.testing.assert_allclose(d.group_vectors, [[1, 1], [1, 1]])
         assert d.class_names == ("a", "b")
 
     def test_plus_minus_one_encoding_decoded(self):
         """A -1/+1 attribute table would otherwise cancel instead of counting."""
         df = pd.DataFrame({"id": [1, 1], "smiling": [1, -1], "male": [-1, -1]})
-        d = GroupedDataset.from_dataframe(
-            df, group_col="id", label_cols=["smiling", "male"]
-        )
+        d = GroupedDataset.from_dataframe(df, group_col="id", label_cols=["smiling", "male"])
         np.testing.assert_allclose(d.group_vectors, [[1, 0]])
 
     def test_zero_one_encoding_left_alone(self):
@@ -315,9 +295,7 @@ class TestFromDataFrame:
 
     def test_rejects_non_dataframe(self):
         with pytest.raises(TypeError, match="DataFrame"):
-            GroupedDataset.from_dataframe(
-                {"g": [1]}, group_col="g", label_col="y"
-            )
+            GroupedDataset.from_dataframe({"g": [1]}, group_col="g", label_col="y")
 
 
 class TestBuilderEquivalence:
@@ -337,18 +315,14 @@ class TestBuilderEquivalence:
         )
 
         for other in (from_df, from_cnt):
-            np.testing.assert_array_equal(
-                from_arr.group_vectors, other.group_vectors
-            )
+            np.testing.assert_array_equal(from_arr.group_vectors, other.group_vectors)
             np.testing.assert_array_equal(from_arr.group_ids, other.group_ids)
             assert from_arr.class_names == other.class_names
 
     def test_survives_a_round_trip_through_disk(self, tmp_path):
         from splitkit.io import load_npz, save_npz
 
-        d = GroupedDataset.from_arrays(
-            np.array(["a", "a", "b"]), np.array([0, 1, 0])
-        )
+        d = GroupedDataset.from_arrays(np.array(["a", "a", "b"]), np.array([0, 1, 0]))
         back = load_npz(save_npz(d, tmp_path / "d.npz"))
         np.testing.assert_array_equal(back.group_vectors, d.group_vectors)
         np.testing.assert_array_equal(back.item_group_index, d.item_group_index)
@@ -380,7 +354,5 @@ class TestEndToEnd:
         # and the item indices partition the dataset exactly
         per_split = [np.flatnonzero(item_split == s) for s in range(3)]
         assert sum(len(ix) for ix in per_split) == d.n_items
-        np.testing.assert_array_equal(
-            np.sort(np.concatenate(per_split)), np.arange(d.n_items)
-        )
+        np.testing.assert_array_equal(np.sort(np.concatenate(per_split)), np.arange(d.n_items))
         assert out.cost == pytest.approx(problem.evaluate(out.assignment), rel=1e-9)

@@ -11,15 +11,11 @@ from splitkit.problem import Budget, SplitProblem, default_names, normalize_rati
 
 class TestNormalizeRatios:
     def test_already_normalized_unchanged(self):
-        np.testing.assert_allclose(
-            normalize_ratios((0.7, 0.15, 0.15)), [0.7, 0.15, 0.15]
-        )
+        np.testing.assert_allclose(normalize_ratios((0.7, 0.15, 0.15)), [0.7, 0.15, 0.15])
 
     def test_rescales_to_one(self):
         """Ratios express proportions, so any positive scaling is equivalent."""
-        np.testing.assert_allclose(
-            normalize_ratios((7, 1.5, 1.5)), [0.7, 0.15, 0.15]
-        )
+        np.testing.assert_allclose(normalize_ratios((7, 1.5, 1.5)), [0.7, 0.15, 0.15])
         np.testing.assert_allclose(normalize_ratios((1, 1, 1, 1)), [0.25] * 4)
 
     @pytest.mark.parametrize(
@@ -64,9 +60,7 @@ class TestTargets:
         assert p.n_splits == k
         assert p.target.shape == (k, dense.n_classes)
         assert len(p.names) == k
-        np.testing.assert_allclose(
-            p.target.sum(axis=0), dense.global_class_counts
-        )
+        np.testing.assert_allclose(p.target.sum(axis=0), dense.global_class_counts)
 
     def test_refuses_k_beyond_class_spread(self, tiny):
         """Each class in `tiny` spans 3 groups, so 4 splits cannot be stratified."""
@@ -79,17 +73,13 @@ class TestCountMatrix:
     def test_partitions_all_mass(self, tiny_problem):
         a = np.array([0, 1, 2, 0, 1, 2])
         counts = tiny_problem.count_matrix(a)
-        np.testing.assert_allclose(
-            counts.sum(axis=0), tiny_problem.vectors.sum(axis=0)
-        )
+        np.testing.assert_allclose(counts.sum(axis=0), tiny_problem.vectors.sum(axis=0))
 
     def test_rows_match_membership(self, tiny_problem):
         a = np.array([0, 0, 1, 1, 2, 2])
         counts = tiny_problem.count_matrix(a)
         for s in range(3):
-            np.testing.assert_allclose(
-                counts[s], tiny_problem.vectors[a == s].sum(axis=0)
-            )
+            np.testing.assert_allclose(counts[s], tiny_problem.vectors[a == s].sum(axis=0))
 
     def test_empty_split_is_zero(self, tiny_problem):
         counts = tiny_problem.count_matrix(np.zeros(6, dtype=int))
@@ -125,9 +115,7 @@ class TestWeights:
         default = SplitProblem.build(data, (0.5, 0.5))
         np.testing.assert_allclose(default.weights, 1.0)
 
-        by_frequency = SplitProblem.build(
-            data, (0.5, 0.5), class_weights="inverse_frequency"
-        )
+        by_frequency = SplitProblem.build(data, (0.5, 0.5), class_weights="inverse_frequency")
         assert by_frequency.weights[1] > by_frequency.weights[0]
         # and they rank assignments differently
         assert default.evaluate(np.array([0, 1, 1])) < default.evaluate(np.array([1, 1, 0]))
@@ -137,7 +125,9 @@ class TestWeights:
 
     def test_explicit_weights_used(self, tiny):
         w = np.array([1.0, 2.0, 3.0])
-        p = SplitProblem.build(tiny, (0.5, 0.5), class_weights=w, weight_normalize=False, size_weight=0)
+        p = SplitProblem.build(
+            tiny, (0.5, 0.5), class_weights=w, weight_normalize=False, size_weight=0
+        )
         np.testing.assert_allclose(p.weights, w)
 
     def test_normalized_by_default(self, tiny):
@@ -167,9 +157,7 @@ class TestWeights:
         kwargs = dict(class_weights="inverse_frequency", weight_normalize=True)
         ps = SplitProblem.build(small, (0.5, 0.5), **kwargs)
         pb = SplitProblem.build(big, (0.5, 0.5), **kwargs)
-        assert ps.weights[ps.weights > 0].mean() == pytest.approx(
-            pb.weights[pb.weights > 0].mean()
-        )
+        assert ps.weights[ps.weights > 0].mean() == pytest.approx(pb.weights[pb.weights > 0].mean())
 
     def test_clip_caps_extreme_weights(self):
         data = make_dataset([[1000, 1000, 1]] * 5)
@@ -193,9 +181,7 @@ class TestUnstratifiable:
         assert p.weights[2] == 0.0
 
     def test_kept_when_requested(self, unstratifiable):
-        p = SplitProblem.build(
-            unstratifiable, (0.5, 0.25, 0.25), unstratifiable="keep"
-        )
+        p = SplitProblem.build(unstratifiable, (0.5, 0.25, 0.25), unstratifiable="keep")
         assert p.dropped_classes == ()
         assert p.weights[2] > 0.0
 

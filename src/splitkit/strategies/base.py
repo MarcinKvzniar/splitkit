@@ -30,13 +30,13 @@ def resolve_max_evals(budget: Budget) -> int:
 class Outcome:
     """What a strategy returns; wrapped into ``SplitResult`` by :func:`splitkit.split`."""
 
-    assignment:     np.ndarray               # (G,) split index per group
-    cost:           float
-    n_evals:        int = 0
-    n_iterations:   int = 0
-    converged:      bool = False
-    cost_history:   list[tuple[int, float]] = field(default_factory=list)
-    lower_bound:    float | None = None
+    assignment: np.ndarray  # (G,) split index per group
+    cost: float
+    n_evals: int = 0
+    n_iterations: int = 0
+    converged: bool = False
+    cost_history: list[tuple[int, float]] = field(default_factory=list)
+    lower_bound: float | None = None
     proved_optimal: bool = False
 
 

@@ -35,8 +35,15 @@ def _parser() -> argparse.ArgumentParser:
         description="Split grouped data into leakage-free, class-balanced parts. "
         "Writes the input with an added split column; the quality report goes to stderr.",
     )
-    parser.add_argument("input", nargs="?", help="CSV file (tab-separated if .tsv), or '-' for stdin")
-    parser.add_argument("-o", "--output", default="-", help="output file, same format as the input (default: stdout)")
+    parser.add_argument(
+        "input", nargs="?", help="CSV file (tab-separated if .tsv), or '-' for stdin"
+    )
+    parser.add_argument(
+        "-o",
+        "--output",
+        default="-",
+        help="output file, same format as the input (default: stdout)",
+    )
     parser.add_argument("--column", default="split", help="name of the added column")
     parser.add_argument("-q", "--quiet", action="store_true", help="no progress bar or report")
 
@@ -48,15 +55,28 @@ def _parser() -> argparse.ArgumentParser:
     labels.add_argument("--count-cols", type=_names, help="comma-separated per-class counts")
 
     search = parser.add_argument_group("split")
-    search.add_argument("--ratios", type=_numbers, default=[0.7, 0.15, 0.15],
-                        help="comma-separated shares (default: 0.7,0.15,0.15)")
+    search.add_argument(
+        "--ratios",
+        type=_numbers,
+        default=[0.7, 0.15, 0.15],
+        help="comma-separated shares (default: 0.7,0.15,0.15)",
+    )
     search.add_argument("--names", type=_names, help="comma-separated split names")
     search.add_argument("--strategy", default="annealing", choices=list_strategies())
-    search.add_argument("--class-weights", choices=["uniform", "inverse_frequency"], default="uniform",
-                        help="weight classes equally (default) or favour rare ones; "
-                             "'inverse_frequency' reproduces splits made before 0.2.0")
-    search.add_argument("--size-weight", type=float, metavar="FLOAT", default=1.0,
-                        help="penalty for missing target split sizes (default: 1.0, 0 to disable)")
+    search.add_argument(
+        "--class-weights",
+        choices=["uniform", "inverse_frequency"],
+        default="uniform",
+        help="weight classes equally (default) or favour rare ones; "
+        "'inverse_frequency' reproduces splits made before 0.2.0",
+    )
+    search.add_argument(
+        "--size-weight",
+        type=float,
+        metavar="FLOAT",
+        default=1.0,
+        help="penalty for missing target split sizes (default: 1.0, 0 to disable)",
+    )
     search.add_argument("--seed", type=int)
     search.add_argument("--max-evals", type=int)
     search.add_argument("--time-budget", type=float, help="seconds")
@@ -84,9 +104,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         as_text = {c: str for c in (args.group_col, args.label_col) if c}
         df = pd.read_csv(io.StringIO(text), sep=sep, dtype=as_text)
         if args.column in df.columns:
-            raise ValueError(
-                f"column {args.column!r} already exists; choose another with --column"
-            )
+            raise ValueError(f"column {args.column!r} already exists; choose another with --column")
         result = split(
             df,
             args.ratios,

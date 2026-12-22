@@ -23,27 +23,27 @@ PATCH_SIZE = 512
 
 # GT codes 1-21 from gtruth_codes.tsv (code 0 = outside_roi, excluded)
 CLASS_NAMES = [
-    "tumor",                    # 1
-    "stroma",                   # 2
-    "lymphocytic_infiltrate",   # 3
-    "necrosis_or_debris",       # 4
-    "glandular_secretions",     # 5
-    "blood",                    # 6
-    "exclude",                  # 7
-    "metaplasia_NOS",           # 8
-    "fat",                      # 9
-    "plasma_cells",             # 10
+    "tumor",  # 1
+    "stroma",  # 2
+    "lymphocytic_infiltrate",  # 3
+    "necrosis_or_debris",  # 4
+    "glandular_secretions",  # 5
+    "blood",  # 6
+    "exclude",  # 7
+    "metaplasia_NOS",  # 8
+    "fat",  # 9
+    "plasma_cells",  # 10
     "other_immune_infiltrate",  # 11
-    "mucoid_material",          # 12
-    "normal_acinus_or_duct",    # 13
-    "lymphatics",               # 14
-    "undetermined",             # 15
-    "nerve",                    # 16
-    "skin_adnexa",              # 17
-    "blood_vessel",             # 18
-    "angioinvasion",            # 19
-    "dcis",                     # 20
-    "other",                    # 21
+    "mucoid_material",  # 12
+    "normal_acinus_or_duct",  # 13
+    "lymphatics",  # 14
+    "undetermined",  # 15
+    "nerve",  # 16
+    "skin_adnexa",  # 17
+    "blood_vessel",  # 18
+    "angioinvasion",  # 19
+    "dcis",  # 20
+    "other",  # 21
 ]
 N_CLASSES = len(CLASS_NAMES)  # 21
 
@@ -71,7 +71,7 @@ def preprocess(
         h, w = mask.shape
 
         pixel_counts = np.bincount(mask.ravel(), minlength=N_CLASSES + 1)
-        counts = pixel_counts[1: N_CLASSES + 1].astype(np.int64)
+        counts = pixel_counts[1 : N_CLASSES + 1].astype(np.int64)
 
         n_patches = max(1, (h // patch_size) * (w // patch_size))
 

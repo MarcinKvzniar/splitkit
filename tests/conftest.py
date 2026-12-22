@@ -41,8 +41,18 @@ def uniform() -> GroupedDataset:
 def dense() -> GroupedDataset:
     """10 groups, every class present in every group: stratifiable for any K<=10."""
     return make_dataset(
-        [[6, 3, 1], [5, 4, 2], [7, 2, 1], [4, 5, 3], [6, 4, 2],
-         [5, 3, 1], [8, 2, 2], [3, 6, 1], [5, 5, 2], [7, 3, 3]],
+        [
+            [6, 3, 1],
+            [5, 4, 2],
+            [7, 2, 1],
+            [4, 5, 3],
+            [6, 4, 2],
+            [5, 3, 1],
+            [8, 2, 2],
+            [3, 6, 1],
+            [5, 5, 2],
+            [7, 3, 3],
+        ],
         name="dense",
     )
 

@@ -21,12 +21,9 @@ def make_dataset(
     return GroupedDataset(
         group_ids=np.array([f"g{i}" for i in range(g)], dtype=np.str_),
         group_vectors=arr,
-        group_sizes=(
-            arr.sum(axis=1) if sizes is None else np.asarray(sizes, dtype=np.float64)
-        ),
+        group_sizes=(arr.sum(axis=1) if sizes is None else np.asarray(sizes, dtype=np.float64)),
         class_names=(
-            tuple(f"c{j}" for j in range(c)) if class_names is None
-            else tuple(class_names)
+            tuple(f"c{j}" for j in range(c)) if class_names is None else tuple(class_names)
         ),
         name=name,
         item_group_index=item_group_index,

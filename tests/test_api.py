@@ -38,8 +38,11 @@ def result(clinical_df) -> SplitResult:
 class TestInputForms:
     def test_from_dataframe(self, clinical_df):
         r = split(
-            clinical_df, group_col="patient_id", label_col="diagnosis",
-            max_evals=1000, seed=0,
+            clinical_df,
+            group_col="patient_id",
+            label_col="diagnosis",
+            max_evals=1000,
+            seed=0,
         )
         assert r.n_splits == 3
 
@@ -70,10 +73,13 @@ class TestRatios:
 
     def test_sequence_uses_conventional_names(self, tiny):
         assert split(tiny, (0.5, 0.5), max_evals=500, seed=0).names == (
-            "train", "test",
+            "train",
+            "test",
         )
         assert split(tiny, (0.5, 0.25, 0.25), max_evals=500, seed=0).names == (
-            "train", "val", "test",
+            "train",
+            "val",
+            "test",
         )
 
     def test_unnormalised_ratios_accepted(self, tiny):
@@ -117,9 +123,7 @@ class TestGuarantees:
         np.testing.assert_array_equal(allix, np.arange(result.dataset.n_items))
 
     def test_reported_cost_matches_assignment(self, result):
-        recomputed = evaluate(
-            result.dataset, result.assignment, result.ratios.tolist()
-        )
+        recomputed = evaluate(result.dataset, result.assignment, result.ratios.tolist())
         assert result.cost == pytest.approx(recomputed, rel=1e-9)
 
     def test_actual_counts_recomputed_not_carried(self, result):
@@ -132,9 +136,7 @@ class TestGuarantees:
             )
 
     def test_deterministic_for_a_seed(self, clinical_df):
-        kw = dict(
-            group_col="patient_id", label_col="diagnosis", max_evals=2000, seed=7
-        )
+        kw = dict(group_col="patient_id", label_col="diagnosis", max_evals=2000, seed=7)
         a = split(clinical_df, **kw)
         b = split(clinical_df, **kw)
         np.testing.assert_array_equal(a.assignment, b.assignment)
@@ -167,8 +169,11 @@ class TestItemAccess:
     def test_indices_index_real_data(self, clinical_df):
         X = np.random.default_rng(0).normal(size=(len(clinical_df), 3))
         r = split(
-            clinical_df, group_col="patient_id", label_col="diagnosis",
-            max_evals=2000, seed=0,
+            clinical_df,
+            group_col="patient_id",
+            label_col="diagnosis",
+            max_evals=2000,
+            seed=0,
         )
         train, val, test = r.indices.astuple()
         assert X[train].shape[0] + X[val].shape[0] + X[test].shape[0] == len(X)
@@ -211,8 +216,7 @@ class TestQualityReporting:
         assert err == pytest.approx(np.delete(r.relative_error, dropped, axis=1).max())
 
     def test_relative_error_uses_the_objective_eps(self, tiny):
-        r = split(tiny, (0.5, 0.25, 0.25), objective=WeightedMAPE(eps=10.0),
-                  max_evals=500, seed=0)
+        r = split(tiny, (0.5, 0.25, 0.25), objective=WeightedMAPE(eps=10.0), max_evals=500, seed=0)
         expected = np.abs(r.actual_counts - r.target_counts) / (r.target_counts + 10.0)
         np.testing.assert_allclose(r.relative_error, expected)
 
@@ -224,8 +228,7 @@ class TestQualityReporting:
     def test_empty_classes_detected(self):
         """A class missing from a split breaks stratified evaluation downstream."""
         data = make_dataset([[10, 0], [10, 0], [10, 1], [10, 0], [10, 0], [10, 1]])
-        r = split(data, (0.5, 0.25, 0.25), max_evals=500, seed=0,
-                  unstratifiable="keep")
+        r = split(data, (0.5, 0.25, 0.25), max_evals=500, seed=0, unstratifiable="keep")
         empty = r.empty_classes()
         assert any("c1" in v for v in empty.values())
 
@@ -279,9 +282,7 @@ class TestEvaluate:
 
     def test_agrees_with_split(self, tiny):
         r = split(tiny, (0.5, 0.25, 0.25), max_evals=1000, seed=0)
-        assert evaluate(tiny, r.assignment, (0.5, 0.25, 0.25)) == pytest.approx(
-            r.cost, rel=1e-12
-        )
+        assert evaluate(tiny, r.assignment, (0.5, 0.25, 0.25)) == pytest.approx(r.cost, rel=1e-12)
 
     def test_lets_you_compare_against_another_splitter(self, tiny):
         """evaluate() scores an external split on the same objective as split()."""
@@ -309,8 +310,12 @@ class TestStrategySelection:
 
     def test_params_forwarded_and_recorded(self, tiny):
         r = split(
-            tiny, (0.5, 0.5), strategy="annealing", initial_temp=5.0,
-            max_evals=500, seed=0,
+            tiny,
+            (0.5, 0.5),
+            strategy="annealing",
+            initial_temp=5.0,
+            max_evals=500,
+            seed=0,
         )
         assert r.strategy_params["initial_temp"] == 5.0
 
@@ -341,18 +346,13 @@ class TestBudgets:
         """
         kw = dict(group_col="patient_id", label_col="diagnosis", seed=42)
         adaptive = split(clinical_df, max_evals=2_000, **kw).cost
-        assumes_300k = split(
-            clinical_df, max_evals=2_000, cooling_rate=0.9999, **kw
-        ).cost
+        assumes_300k = split(clinical_df, max_evals=2_000, cooling_rate=0.9999, **kw).cost
         assert adaptive < assumes_300k / 2
 
     def test_more_budget_still_helps(self, clinical_df):
         """Quality must improve monotonically with budget, never degrade."""
         kw = dict(group_col="patient_id", label_col="diagnosis", seed=42)
-        costs = [
-            split(clinical_df, max_evals=ev, **kw).cost
-            for ev in (2_000, 10_000, 50_000)
-        ]
+        costs = [split(clinical_df, max_evals=ev, **kw).cost for ev in (2_000, 10_000, 50_000)]
         assert costs == sorted(costs, reverse=True)
 
 

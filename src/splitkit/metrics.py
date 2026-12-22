@@ -31,12 +31,12 @@ class SplitMetrics:
         Number of (split, class) pairs without any of the class.
     """
 
-    max_share_error:       float
-    mean_share_error:      float
-    max_prevalence_error:  float
+    max_share_error: float
+    mean_share_error: float
+    max_prevalence_error: float
     mean_prevalence_error: float
-    size_error:            float
-    empty_cells:           int
+    size_error: float
+    empty_cells: int
 
 
 def split_metrics(
@@ -57,9 +57,7 @@ def split_metrics(
     k = len(ratio_arr)
     assignment = np.asarray(assignment)
     if assignment.shape != (data.n_groups,):
-        raise ValueError(
-            f"assignment has shape {assignment.shape}, expected ({data.n_groups},)."
-        )
+        raise ValueError(f"assignment has shape {assignment.shape}, expected ({data.n_groups},).")
     if assignment.min() < 0 or assignment.max() >= k:
         raise ValueError(f"assignment contains split indices outside [0, {k - 1}].")
 

@@ -141,9 +141,7 @@ def run_one(dataset_name: str, time_budget: float | None = None) -> tuple[Groupe
     """Runs all optimizers across all seeds for a single dataset."""
     data = load_npz(_DATASET_PATHS[dataset_name])
     # Weights and targets are shared by every strategy, so build the problem once.
-    problem = SplitProblem.build(
-        data, RATIOS, class_weights=CLASS_WEIGHTS, size_weight=SIZE_WEIGHT
-    )
+    problem = SplitProblem.build(data, RATIOS, class_weights=CLASS_WEIGHTS, size_weight=SIZE_WEIGHT)
     results = {}
 
     for label, cls, kwargs in _OPTIMIZERS:
@@ -198,7 +196,7 @@ def run_one(dataset_name: str, time_budget: float | None = None) -> tuple[Groupe
             "fell_back": fell_back,
             "metrics": {m: float(np.mean([getattr(x, m) for x in metrics])) for m in _METRICS},
             "all_costs": costs,
-            "all_histories": histories
+            "all_histories": histories,
         }
 
     return data, results
@@ -238,8 +236,9 @@ def _curve(res) -> tuple[list[int], list[float]]:
     return evals, costs
 
 
-def plot_convergence(name: str, results: dict, outdir: str, *,
-                     x_limit: float, suffix: str, note: str):
+def plot_convergence(
+    name: str, results: dict, outdir: str, *, x_limit: float, suffix: str, note: str
+):
     """Plots the mean convergence curve with a +/- Std Dev shaded region."""
     _fig, ax = plt.subplots(figsize=(8, 5))
 
@@ -256,7 +255,7 @@ def plot_convergence(name: str, results: dict, outdir: str, *,
             for res in data["all_histories"]:
                 raw_evals, raw_costs = _curve(res)
 
-                idx = np.searchsorted(raw_evals, ffe_grid, side='right') - 1
+                idx = np.searchsorted(raw_evals, ffe_grid, side="right") - 1
                 idx = np.clip(idx, 0, len(raw_costs) - 1)
                 interp_costs.append(np.array(raw_costs)[idx])
 
@@ -266,8 +265,14 @@ def plot_convergence(name: str, results: dict, outdir: str, *,
 
             label_str = f"{label} (Mean: {data['mean_cost']:.4f} ± {data['std_cost']:.4f})"
 
-            ax.plot(ffe_grid, mean_curve, label=label_str,
-                    color=sty.get("color"), linestyle=sty.get("linestyle"), linewidth=sty.get("linewidth"))
+            ax.plot(
+                ffe_grid,
+                mean_curve,
+                label=label_str,
+                color=sty.get("color"),
+                linestyle=sty.get("linestyle"),
+                linewidth=sty.get("linewidth"),
+            )
 
             lower = np.maximum(0, mean_curve - std_curve)
             upper = mean_curve + std_curve
@@ -276,7 +281,9 @@ def plot_convergence(name: str, results: dict, outdir: str, *,
     ax.set_title(f"Convergence Comparison on '{name}' ({N_RUNS} runs, {note})", fontweight="bold")
     ax.set_xlabel("Function Evaluations (FFE)")
     ax.set_ylabel("Cost (Weighted MAPE)")
-    ax.xaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _: f"{x / 1_000:.0f}k" if x >= 1_000 else f"{x:.0f}"))
+    ax.xaxis.set_major_formatter(
+        mticker.FuncFormatter(lambda x, _: f"{x / 1_000:.0f}k" if x >= 1_000 else f"{x:.0f}")
+    )
     ax.grid(True, alpha=0.3)
     ax.legend()
 
@@ -299,14 +306,18 @@ def _parse_args(argv=None):
         description="Compare split optimizers across seeds on the prepared datasets.",
     )
     parser.add_argument(
-        "datasets", nargs="*",
+        "datasets",
+        nargs="*",
         help="dataset names; default: every one built locally",
     )
     parser.add_argument(
-        "--time", type=_positive_seconds, metavar="SECONDS", dest="time_budget",
+        "--time",
+        type=_positive_seconds,
+        metavar="SECONDS",
+        dest="time_budget",
         help="equal wall-clock mode: give every strategy this many seconds instead of a "
-             f"fixed {MAX_EVALS:,}-evaluation budget. Writes to separate report files, so "
-             "it never overwrites the evaluation-budget results.",
+        f"fixed {MAX_EVALS:,}-evaluation budget. Writes to separate report files, so "
+        "it never overwrites the evaluation-budget results.",
     )
     return parser.parse_args(argv)
 
@@ -329,7 +340,8 @@ if __name__ == "__main__":
     # Separate filenames per mode, so equal-time numbers never overwrite equal-evaluation ones.
     suffix = "" if time_budget is None else f"_time{time_budget:g}s"
     budget_note = (
-        f"{MAX_EVALS:,} evaluations each" if time_budget is None
+        f"{MAX_EVALS:,} evaluations each"
+        if time_budget is None
         else f"{time_budget:g} s wall clock each"
     )
     hardware = _hardware()
@@ -340,14 +352,13 @@ if __name__ == "__main__":
     # Spelled out once here and again in every report, so a saved file says what
     # produced it without the stdout it scrolled past.
     runs_note = (
-        f"{N_RUNS} runs, seeds {SEEDS[0]}-{SEEDS[-1]}; "
-        f"{', '.join(sorted(_ONE_SHOT_BUDGETS))} once"
+        f"{N_RUNS} runs, seeds {SEEDS[0]}-{SEEDS[-1]}; {', '.join(sorted(_ONE_SHOT_BUDGETS))} once"
     )
     budget_caveat = (
         f"Exact ignores the evaluation budget and takes {EXACT_TIME_LIMIT:g} s"
         if time_budget is None
         else "a soft deadline: strategies check it between evaluations, and SGKF "
-             "stops early when done or is cut off part-way when not"
+        "stops early when done or is cut off part-way when not"
     )
 
     print("Stratified Data Split Benchmark")
@@ -364,13 +375,18 @@ if __name__ == "__main__":
         os.makedirs(outdir, exist_ok=True)
 
         plot_convergence(
-            name, results, outdir,
+            name,
+            results,
+            outdir,
             x_limit=MAX_EVALS if time_budget is None else _x_limit(results),
-            suffix=suffix, note=budget_note,
+            suffix=suffix,
+            note=budget_note,
         )
 
         best_alg = min(results.keys(), key=lambda k: results[k]["mean_cost"])
-        print(f"Done. Best: {best_alg} ({results[best_alg]['mean_cost']:.4f} ± {results[best_alg]['std_cost']:.4f})")
+        print(
+            f"Done. Best: {best_alg} ({results[best_alg]['mean_cost']:.4f} ± {results[best_alg]['std_cost']:.4f})"
+        )
 
         with open(os.path.join(outdir, f"{name}_report{suffix}.txt"), "w") as f:
             f.write(f"=== BENCHMARK REPORT: {name} ===\n")
@@ -406,7 +422,9 @@ if __name__ == "__main__":
                     status = " [PROVEN OPTIMAL]" if d["proved_optimal"] else ""
                     f.write(f"\n{label} lower bound: {d['lower_bound']:.6g}{status}\n")
             f.write("\nObjective-independent metrics (means; share and size errors in pp)\n")
-            f.write(f" {'Algorithm':<10} | " + " | ".join(f"{h:>10}" for h in _METRICS.values()) + "\n")
+            f.write(
+                f" {'Algorithm':<10} | " + " | ".join(f"{h:>10}" for h in _METRICS.values()) + "\n"
+            )
             for label, d in results.items():
                 values = " | ".join(f"{v:>10.3f}" for v in d["metrics"].values())
                 f.write(f" {label:<10} | {values}\n")
@@ -422,7 +440,11 @@ if __name__ == "__main__":
     buf = io.StringIO()
     algs = list(_STYLE.keys())
 
-    header = f"{'Dataset':<20} {'Groups':>8} {'Classes':>8} " + "".join(f"{a:>15}" for a in algs) + f" {'Winner':>8}"
+    header = (
+        f"{'Dataset':<20} {'Groups':>8} {'Classes':>8} "
+        + "".join(f"{a:>15}" for a in algs)
+        + f" {'Winner':>8}"
+    )
     buf.write("\n" + "=" * len(header) + "\n")
     buf.write(f"FINAL BENCHMARK SUMMARY (Mean Cost ± Std Dev; {runs_note})\n")
     buf.write(f"Budget: {budget_note} ({budget_caveat})\n")
@@ -438,9 +460,7 @@ if __name__ == "__main__":
     for name, grp, cls, res, winner in summary_rows:
         row_str = f"{name:<20} {grp:>8} {cls:>8} "
         for a in algs:
-            cost_str = (
-                f"{res[a]['mean_cost']:.3f}±{res[a]['std_cost']:.3f}" if a in res else "N/A"
-            )
+            cost_str = f"{res[a]['mean_cost']:.3f}±{res[a]['std_cost']:.3f}" if a in res else "N/A"
             row_str += f"{cost_str:>15}"
         row_str += f" {winner:>8}"
         buf.write(row_str + "\n")

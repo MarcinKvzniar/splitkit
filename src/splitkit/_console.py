@@ -69,8 +69,10 @@ def print_report(result: SplitResult) -> None:
 def render_report(result: SplitResult) -> Panel:
     """The quality report as a rich renderable."""
     header = Text.assemble(
-        ("Strategy ", "dim"), (result.strategy, "bold"),
-        ("   cost ", "dim"), (f"{result.cost:.6g}", "bold cyan"),
+        ("Strategy ", "dim"),
+        (result.strategy, "bold"),
+        ("   cost ", "dim"),
+        (f"{result.cost:.6g}", "bold cyan"),
     )
     if result.proved_optimal:
         header.append("   PROVEN OPTIMAL", style="bold green")
@@ -99,14 +101,19 @@ def render_report(result: SplitResult) -> Panel:
     colour = "green" if err < 0.05 else "yellow" if err < 0.2 else "red"
     lines = [
         Text.assemble(
-            "Worst class balance: ", (class_name, "bold"), " in ", (split_name, "bold"),
-            " off target by ", (f"{err:.1%}", f"bold {colour}"),
+            "Worst class balance: ",
+            (class_name, "bold"),
+            " in ",
+            (split_name, "bold"),
+            " off target by ",
+            (f"{err:.1%}", f"bold {colour}"),
         )
     ]
     metrics = result.metrics()
     lines.append(
         Text.assemble(
-            "Class shares off target by at most ", (f"{metrics.max_share_error:.2f} pp", "bold"),
+            "Class shares off target by at most ",
+            (f"{metrics.max_share_error:.2f} pp", "bold"),
             f", {metrics.mean_share_error:.2f} pp on average",
         )
     )

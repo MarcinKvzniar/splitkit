@@ -68,8 +68,7 @@ class ExactMILP(Strategy):
         prepared = problem.prepared
         if not isinstance(prepared, LinearObjective):
             raise TypeError(
-                f"The exact strategy needs a linear objective; "
-                f"{problem.objective.name!r} is not."
+                f"The exact strategy needs a linear objective; {problem.objective.name!r} is not."
             )
 
         # Groups with identical vectors are interchangeable: solve for how many of
@@ -84,7 +83,9 @@ class ExactMILP(Strategy):
             sizes = np.ones(n_groups, dtype=np.intp)
         if len(types) > self.max_types:
             return _fallback(
-                problem, budget, rng,
+                problem,
+                budget,
+                rng,
                 f"{len(types):,} distinct group types exceed max_types={self.max_types:,}",
             )
 
@@ -179,8 +180,12 @@ def _formulate(
     n_x, n_e = n_types * k, k * c
     x_col = np.arange(n_x).reshape(n_types, k)
 
-    all_placed = coo_matrix((np.ones(n_x), (np.repeat(np.arange(n_types), k), x_col.ravel())), (n_types, n_x))
-    non_empty = coo_matrix((np.ones(n_x), (np.tile(np.arange(k), n_types), x_col.ravel())), (k, n_x))
+    all_placed = coo_matrix(
+        (np.ones(n_x), (np.repeat(np.arange(n_types), k), x_col.ravel())), (n_types, n_x)
+    )
+    non_empty = coo_matrix(
+        (np.ones(n_x), (np.tile(np.arange(k), n_types), x_col.ravel())), (k, n_x)
+    )
 
     scale = np.maximum(target, 1.0)
     rows_g, cols_c = np.nonzero(vectors)

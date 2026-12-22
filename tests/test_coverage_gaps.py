@@ -75,9 +75,7 @@ class TestEvolutionVariants:
 
     def test_benchmark_variant_is_deterministic(self, problem):
         """DE/best/2/exp with the tuned hyper-parameters, as the benchmark runs it."""
-        kw = dict(
-            variant="DE/best/2/exp", pop_size=50, f_weight=0.9, crossover_prob=0.5
-        )
+        kw = dict(variant="DE/best/2/exp", pop_size=50, f_weight=0.9, crossover_prob=0.5)
         runs = [
             get_strategy("evolution", **kw)
             .run(problem, Budget(max_evals=2000), np.random.default_rng(42))
@@ -128,9 +126,7 @@ class TestSGKFDownscale:
         assert data.group_vectors.sum() > 300_000
 
         problem = SplitProblem.build(data, (0.7, 0.15, 0.15))
-        out = get_strategy("sgkf").run(
-            problem, Budget(max_evals=1), np.random.default_rng(0)
-        )
+        out = get_strategy("sgkf").run(problem, Budget(max_evals=1), np.random.default_rng(0))
         assert out.assignment.max() < 3
         assert out.cost == pytest.approx(problem.evaluate(out.assignment), rel=1e-9)
 

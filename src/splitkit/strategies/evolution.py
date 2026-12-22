@@ -60,9 +60,7 @@ class DifferentialEvolution(Strategy):
 
         min_pop = (2 * self._n_diffs) + (1 if base == "rand" else 0) + 1
         if pop_size < min_pop:
-            raise ValueError(
-                f"pop_size must be at least {min_pop} for {variant}, got {pop_size}."
-            )
+            raise ValueError(f"pop_size must be at least {min_pop} for {variant}, got {pop_size}.")
 
     def run(
         self,
@@ -84,9 +82,7 @@ class DifferentialEvolution(Strategy):
         pop_idx = np.arange(pop_size)[:, np.newaxis]
         grp_idx = np.arange(n_groups)[np.newaxis, :]
         population = rng.uniform(-1.0, 0.0, size=(pop_size, n_groups, k))
-        population[pop_idx, grp_idx, assignments] = rng.uniform(
-            0.0, 1.0, size=(pop_size, n_groups)
-        )
+        population[pop_idx, grp_idx, assignments] = rng.uniform(0.0, 1.0, size=(pop_size, n_groups))
 
         costs = np.array([problem.evaluate(ind) for ind in assignments])
         best_idx = int(np.argmin(costs))

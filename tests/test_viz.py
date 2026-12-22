@@ -33,7 +33,7 @@ class TestDistribution:
 
     def test_bars_stack_to_one(self, result, dense):
         ax = plot_distribution(result)
-        tops = [p.get_y() + p.get_height() for p in ax.patches[-(dense.n_classes + 1):]]
+        tops = [p.get_y() + p.get_height() for p in ax.patches[-(dense.n_classes + 1) :]]
         assert tops == pytest.approx([1.0] * (dense.n_classes + 1))
 
     def test_target_boundaries_are_drawn(self, result):

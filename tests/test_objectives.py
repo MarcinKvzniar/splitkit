@@ -54,9 +54,7 @@ class TestWeightedMAPE:
 
         for _ in range(50):
             counts = rng.uniform(0, 120, size=(4, 6))
-            assert prepared.rows(counts).sum() == pytest.approx(
-                prepared.total(counts), rel=1e-12
-            )
+            assert prepared.rows(counts).sum() == pytest.approx(prepared.total(counts), rel=1e-12)
 
     def test_monotone_in_deviation(self):
         target = np.array([[10.0]])

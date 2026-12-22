@@ -30,9 +30,7 @@ class SplitMapping(Mapping[str, np.ndarray]):
         try:
             return self._data[key]
         except KeyError:
-            raise KeyError(
-                f"No split named {key!r}. Available: {', '.join(self._names)}"
-            ) from None
+            raise KeyError(f"No split named {key!r}. Available: {', '.join(self._names)}") from None
 
     def __iter__(self) -> Iterator[str]:
         return iter(self._names)
@@ -59,25 +57,25 @@ class SplitMapping(Mapping[str, np.ndarray]):
 class SplitResult:
     """A completed split; ``actual_counts`` is always recomputed from ``assignment``."""
 
-    names:           tuple[str, ...]
-    assignment:      np.ndarray            # (G,) split index per group
-    ratios:          np.ndarray            # (K,) requested, normalised
-    target_counts:   np.ndarray            # (K, C')
-    actual_counts:   np.ndarray            # (K, C')
-    cost:            float
-    strategy:        str
-    dataset:         GroupedDataset = field(repr=False)
+    names: tuple[str, ...]
+    assignment: np.ndarray  # (G,) split index per group
+    ratios: np.ndarray  # (K,) requested, normalised
+    target_counts: np.ndarray  # (K, C')
+    actual_counts: np.ndarray  # (K, C')
+    cost: float
+    strategy: str
+    dataset: GroupedDataset = field(repr=False)
     strategy_params: dict[str, Any] = field(default_factory=dict, repr=False)
-    seed:            int | None = None
-    n_evals:         int = 0
-    n_iterations:    int = 0
-    elapsed_time:    float = 0.0
-    converged:       bool = False
-    cost_history:    list[tuple[int, float]] = field(default_factory=list, repr=False)
-    lower_bound:     float | None = None
-    proved_optimal:  bool = False
+    seed: int | None = None
+    n_evals: int = 0
+    n_iterations: int = 0
+    elapsed_time: float = 0.0
+    converged: bool = False
+    cost_history: list[tuple[int, float]] = field(default_factory=list, repr=False)
+    lower_bound: float | None = None
+    proved_optimal: bool = False
     dropped_classes: tuple[str, ...] = ()
-    eps:             float = 1.0           # denominator offset of the relative error
+    eps: float = 1.0  # denominator offset of the relative error
 
     @property
     def n_splits(self) -> int:
@@ -122,9 +120,7 @@ class SplitResult:
     def item_counts(self) -> np.ndarray:
         """(K,) number of items in each split."""
         sizes = self.dataset.group_sizes
-        return np.array(
-            [sizes[self.assignment == s].sum() for s in range(self.n_splits)]
-        )
+        return np.array([sizes[self.assignment == s].sum() for s in range(self.n_splits)])
 
     @property
     def achieved_ratios(self) -> np.ndarray:
@@ -162,8 +158,7 @@ class SplitResult:
             missing = tuple(
                 class_names[c]
                 for c in range(self.actual_counts.shape[1])
-                if self.actual_counts[s, c] == 0
-                and self.target_counts[s, c] > 0
+                if self.actual_counts[s, c] == 0 and self.target_counts[s, c] > 0
             )
             if missing:
                 out[name] = missing
@@ -241,14 +236,11 @@ class SplitResult:
             + ("   [PROVEN OPTIMAL]" if self.proved_optimal else ""),
         ]
         if self.lower_bound is not None and not self.proved_optimal:
-            lines.append(
-                f"Lower bound: {self.lower_bound:.6g}   gap: {self._gap_text()}"
-            )
+            lines.append(f"Lower bound: {self.lower_bound:.6g}   gap: {self._gap_text()}")
         lines += [
             f"Evaluations: {self.n_evals:,}   time: {self.elapsed_time:.2f}s",
             "-" * 68,
-            f"{'split':<12}{'groups':>10}{'items':>12}"
-            f"{'requested':>12}{'achieved':>12}",
+            f"{'split':<12}{'groups':>10}{'items':>12}{'requested':>12}{'achieved':>12}",
         ]
 
         achieved = self.achieved_ratios
@@ -262,8 +254,7 @@ class SplitResult:
         lines.append("-" * 68)
         split_name, class_name, err = self.worst_cell()
         lines.append(
-            f"Worst class balance: {class_name!r} in {split_name!r} "
-            f"off target by {err:.1%}"
+            f"Worst class balance: {class_name!r} in {split_name!r} off target by {err:.1%}"
         )
         metrics = self.metrics()
         lines.append(
@@ -292,21 +283,21 @@ class SplitResult:
         for name, classes in self.empty_classes().items():
             issues.append(("warning", f"{name!r} contains no: {_shorten(classes)}"))
         if self.dropped_classes:
-            issues.append((
-                "note",
-                f"{len(self.dropped_classes)} class(es) excluded from the objective as "
-                f"unstratifiable: {_shorten(self.dropped_classes)}\n"
-                "They occur in too few groups to appear in every split.",
-            ))
+            issues.append(
+                (
+                    "note",
+                    f"{len(self.dropped_classes)} class(es) excluded from the objective as "
+                    f"unstratifiable: {_shorten(self.dropped_classes)}\n"
+                    "They occur in too few groups to appear in every split.",
+                )
+            )
         return issues
 
     def _index(self, name: str) -> int:
         try:
             return self.names.index(name)
         except ValueError:
-            raise KeyError(
-                f"No split named {name!r}. Available: {', '.join(self.names)}"
-            ) from None
+            raise KeyError(f"No split named {name!r}. Available: {', '.join(self.names)}") from None
 
     def _column_names(self) -> tuple[str, ...]:
         """Class names, plus the item-count pseudo-class if present."""

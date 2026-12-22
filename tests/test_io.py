@@ -56,9 +56,7 @@ class TestRoundTrip:
             item_group_index=np.array([0, 0, 1, 2, 3, 4, 5], dtype=np.int32),
         )
         back = load_npz(save_npz(with_items, tmp_path / "b.npz"))
-        np.testing.assert_array_equal(
-            back.item_group_index, with_items.item_group_index
-        )
+        np.testing.assert_array_equal(back.item_group_index, with_items.item_group_index)
 
 
 class TestFileHandling:
@@ -99,7 +97,11 @@ class TestPickleFree:
         path = save_npz(tiny, tmp_path / "d.npz")
         with np.load(path, allow_pickle=False) as z:
             assert set(z.files) >= {
-                "group_vectors", "group_sizes", "group_ids", "class_names", "meta",
+                "group_vectors",
+                "group_sizes",
+                "group_ids",
+                "class_names",
+                "meta",
             }
 
     def test_no_object_arrays(self, tiny, tmp_path):

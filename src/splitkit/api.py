@@ -28,9 +28,7 @@ def _coerce_ratios(
     """Accept either ``{"train": 0.8, "test": 0.2}`` or ``(0.8, 0.2)``."""
     if isinstance(ratios, Mapping):
         if names is not None:
-            raise ValueError(
-                "Pass names either as the keys of `ratios` or as `names`, not both."
-            )
+            raise ValueError("Pass names either as the keys of `ratios` or as `names`, not both.")
         return list(ratios.values()), list(ratios.keys())
     return ratios, names
 
@@ -151,9 +149,7 @@ def split(
 
     if max_evals is None and time_budget is None:
         max_evals = DEFAULT_MAX_EVALS
-    budget = Budget(
-        max_evals=max_evals, time_limit=time_budget, target_cost=target_cost
-    )
+    budget = Budget(max_evals=max_evals, time_limit=time_budget, target_cost=target_cost)
 
     engine = get_strategy(strategy, **strategy_params)
     rng = np.random.default_rng(seed)
@@ -220,12 +216,7 @@ def evaluate(
     )
     assignment = np.asarray(assignment)
     if assignment.shape != (data.n_groups,):
-        raise ValueError(
-            f"assignment has shape {assignment.shape}, expected ({data.n_groups},)."
-        )
+        raise ValueError(f"assignment has shape {assignment.shape}, expected ({data.n_groups},).")
     if assignment.min() < 0 or assignment.max() >= problem.n_splits:
-        raise ValueError(
-            f"assignment contains split indices outside "
-            f"[0, {problem.n_splits - 1}]."
-        )
+        raise ValueError(f"assignment contains split indices outside [0, {problem.n_splits - 1}].")
     return problem.evaluate(assignment)

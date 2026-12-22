@@ -91,9 +91,7 @@ class TestDeltaCost:
             rows_after = prepared.rows(counts)
             row_after = float(rows_after[old_s] + rows_after[new_s])
 
-            assert (row_after - row_before) == pytest.approx(
-                after - before, rel=1e-9, abs=1e-9
-            )
+            assert (row_after - row_before) == pytest.approx(after - before, rel=1e-9, abs=1e-9)
             assignment[g] = new_s
 
     def test_untouched_rows_keep_their_cost(self, problem):
@@ -127,21 +125,11 @@ class TestNoDriftInStrategies:
     @pytest.mark.parametrize("name", ["annealing", "evolution", "random"])
     @pytest.mark.parametrize("evals", [1000, 25_000])
     def test_reported_cost_survives_long_runs(self, problem, name, evals):
-        out = get_strategy(name).run(
-            problem, Budget(max_evals=evals), np.random.default_rng(4)
-        )
-        assert out.cost == pytest.approx(
-            problem.evaluate(out.assignment), rel=1e-9, abs=1e-9
-        )
+        out = get_strategy(name).run(problem, Budget(max_evals=evals), np.random.default_rng(4))
+        assert out.cost == pytest.approx(problem.evaluate(out.assignment), rel=1e-9, abs=1e-9)
 
     def test_annealing_survives_many_reheats(self, problem):
         """Reheating restores a saved snapshot; a stale snapshot would drift."""
-        strategy = get_strategy(
-            "annealing", initial_temp=1.0, cooling_rate=0.99, min_temp=1e-3
-        )
-        out = strategy.run(
-            problem, Budget(max_evals=30_000), np.random.default_rng(5)
-        )
-        assert out.cost == pytest.approx(
-            problem.evaluate(out.assignment), rel=1e-9, abs=1e-9
-        )
+        strategy = get_strategy("annealing", initial_temp=1.0, cooling_rate=0.99, min_temp=1e-3)
+        out = strategy.run(problem, Budget(max_evals=30_000), np.random.default_rng(5))
+        assert out.cost == pytest.approx(problem.evaluate(out.assignment), rel=1e-9, abs=1e-9)

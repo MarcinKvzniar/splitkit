@@ -27,14 +27,10 @@ def save_npz(data: GroupedDataset, path: str | Path) -> Path:
         "group_sizes": np.ascontiguousarray(data.group_sizes, dtype=np.float64),
         "group_ids": np.asarray(data.group_ids, dtype=np.str_),
         "class_names": np.asarray(data.class_names, dtype=np.str_),
-        "meta": np.array(
-            json.dumps({"name": data.name, "format": FORMAT_VERSION}), dtype=np.str_
-        ),
+        "meta": np.array(json.dumps({"name": data.name, "format": FORMAT_VERSION}), dtype=np.str_),
     }
     if data.item_group_index is not None:
-        arrays["item_group_index"] = np.ascontiguousarray(
-            data.item_group_index, dtype=np.int32
-        )
+        arrays["item_group_index"] = np.ascontiguousarray(data.item_group_index, dtype=np.int32)
 
     np.savez_compressed(path, **arrays)
     return path
@@ -56,9 +52,7 @@ def load_npz(path: str | Path) -> GroupedDataset:
                 f"reads format {FORMAT_VERSION}."
             )
 
-        item_group_index = (
-            z["item_group_index"] if "item_group_index" in z.files else None
-        )
+        item_group_index = z["item_group_index"] if "item_group_index" in z.files else None
         return GroupedDataset(
             group_ids=z["group_ids"],
             group_vectors=z["group_vectors"],

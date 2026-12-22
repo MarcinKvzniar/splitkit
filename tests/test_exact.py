@@ -97,7 +97,9 @@ class TestLimits:
         assert out.cost == pytest.approx(tiny_problem.evaluate(out.assignment), rel=1e-9)
 
     @pytest.mark.parametrize(("shortfall", "proved"), [(1e-7, True), (1e-3, False)])
-    def test_proof_tolerates_solver_precision_only(self, tiny_problem, monkeypatch, shortfall, proved):
+    def test_proof_tolerates_solver_precision_only(
+        self, tiny_problem, monkeypatch, shortfall, proved
+    ):
         """An optimal solve whose bound sits ~1e-7 below the recomputed cost is proven."""
         import scipy.optimize
 

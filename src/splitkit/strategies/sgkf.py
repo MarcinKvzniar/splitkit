@@ -55,9 +55,7 @@ class SGKFBaseline(Strategy):
     deterministic = False
     requires = ("sklearn",)
 
-    def __init__(
-        self, max_folds: int = 20, n_folds: int | None = None, tune: bool = True
-    ) -> None:
+    def __init__(self, max_folds: int = 20, n_folds: int | None = None, tune: bool = True) -> None:
         self.max_folds = max_folds
         self.n_folds = n_folds
         self.tune = tune

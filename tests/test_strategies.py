@@ -67,9 +67,7 @@ class TestContract:
         out = get_strategy(strategy_name).run(
             tiny_problem, budget_for(strategy_name), np.random.default_rng(1)
         )
-        assert out.cost == pytest.approx(
-            tiny_problem.evaluate(out.assignment), rel=1e-9
-        )
+        assert out.cost == pytest.approx(tiny_problem.evaluate(out.assignment), rel=1e-9)
 
     def test_deterministic_for_a_seed(self, strategy_name, tiny_problem):
         runs = [
@@ -82,9 +80,7 @@ class TestContract:
 
     def test_respects_max_evals(self, strategy_name, tiny_problem):
         budget = budget_for(strategy_name, evals=500)
-        out = get_strategy(strategy_name).run(
-            tiny_problem, budget, np.random.default_rng(2)
-        )
+        out = get_strategy(strategy_name).run(tiny_problem, budget, np.random.default_rng(2))
         assert out.n_evals <= budget.max_evals
 
     @pytest.mark.parametrize("k", [2, 3, 5])
@@ -144,9 +140,7 @@ class TestSearchQuality:
     def test_beats_random_search(self, name, searchable):
         budget = Budget(max_evals=8000)
         directed = get_strategy(name).run(searchable, budget, np.random.default_rng(0))
-        undirected = get_strategy("random").run(
-            searchable, budget, np.random.default_rng(0)
-        )
+        undirected = get_strategy("random").run(searchable, budget, np.random.default_rng(0))
         assert directed.cost < undirected.cost
 
     def test_annealing_margin_is_substantial(self, searchable):
@@ -160,12 +154,8 @@ class TestSearchQuality:
     def test_more_budget_never_hurts(self, name, dense):
         """Best-so-far tracking means a longer run cannot return a worse result."""
         problem = SplitProblem.build(dense, (0.6, 0.2, 0.2))
-        short = get_strategy(name).run(
-            problem, Budget(max_evals=300), np.random.default_rng(0)
-        )
-        long = get_strategy(name).run(
-            problem, Budget(max_evals=6000), np.random.default_rng(0)
-        )
+        short = get_strategy(name).run(problem, Budget(max_evals=300), np.random.default_rng(0))
+        long = get_strategy(name).run(problem, Budget(max_evals=6000), np.random.default_rng(0))
         assert long.cost <= short.cost
 
     def test_many_tiny_groups_on_a_tight_budget(self):
@@ -174,7 +164,9 @@ class TestSearchQuality:
         A fixed starting temperature once scrambled such splits beyond repair.
         """
         rng = np.random.default_rng(0)
-        data = GroupedDataset.from_arrays(np.arange(20_000), rng.choice(3, 20_000, p=[0.54, 0.35, 0.11]))
+        data = GroupedDataset.from_arrays(
+            np.arange(20_000), rng.choice(3, 20_000, p=[0.54, 0.35, 0.11])
+        )
         problem = SplitProblem.build(data)
         out = get_strategy("annealing").run(problem, Budget(max_evals=100_000), rng)
         assert out.cost < 0.01
@@ -194,9 +186,7 @@ class TestSearchQuality:
         problem = SplitProblem.build(data, (0.5, 0.5))
         _, optimal = brute_force(problem)
 
-        out = get_strategy(name).run(
-            problem, Budget(max_evals=5000), np.random.default_rng(0)
-        )
+        out = get_strategy(name).run(problem, Budget(max_evals=5000), np.random.default_rng(0))
         assert out.cost == pytest.approx(optimal, rel=1e-9)
 
 
@@ -229,7 +219,9 @@ class TestWarmStart:
             tiny_problem, Budget(max_evals=20), np.random.default_rng(0)
         )
         warm_out = get_strategy(name).run(
-            tiny_problem, Budget(max_evals=20), np.random.default_rng(0),
+            tiny_problem,
+            Budget(max_evals=20),
+            np.random.default_rng(0),
             warm_start=warm,
         )
         assert cold_out.assignment.tolist() != warm_out.assignment.tolist()

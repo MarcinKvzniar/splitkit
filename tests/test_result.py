@@ -23,9 +23,7 @@ class TestPlainDictAccessors:
     def test_to_indices(self):
         from splitkit.dataset import GroupedDataset
 
-        built = GroupedDataset.from_arrays(
-            np.repeat(np.arange(8), 3), np.tile([0, 1, 1], 8)
-        )
+        built = GroupedDataset.from_arrays(np.repeat(np.arange(8), 3), np.tile([0, 1, 1], 8))
         r = split(built, (0.5, 0.5), max_evals=500, seed=0)
         out = r.to_indices()
         assert isinstance(out, dict)
@@ -105,9 +103,7 @@ class TestNoEmptySplits:
         """Swaps let annealing escape a start where no single move is allowed."""
         data = make_dataset([[30, 5], [2, 8], [9, 4]])
         problem = SplitProblem.build(data, (0.7, 0.15, 0.15), unstratifiable="keep")
-        best = min(
-            problem.evaluate(np.array(p)) for p in itertools.permutations(range(3))
-        )
+        best = min(problem.evaluate(np.array(p)) for p in itertools.permutations(range(3)))
         for seed in range(10):
             r = split(data, unstratifiable="keep", max_evals=500, seed=seed)
             assert r.cost == pytest.approx(best)
@@ -134,9 +130,7 @@ class TestEmptySplitHandling:
         from dataclasses import replace
 
         empty = np.zeros(data.n_groups, dtype=np.intp)
-        degenerate = replace(
-            r, assignment=empty, actual_counts=problem.count_matrix(empty)
-        )
+        degenerate = replace(r, assignment=empty, actual_counts=problem.count_matrix(empty))
         text = degenerate.summary()
         assert "test" in text
         assert degenerate.achieved_ratios[1] == 0.0
