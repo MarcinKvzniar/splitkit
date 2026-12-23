@@ -14,7 +14,8 @@ balanced the result actually is.
 - Single-label, multi-label, and count data (such as pixel counts per class).
 - Numbers for the balance you got, not just a split: class-share, prevalence and
   size errors from `result.metrics()`, comparable across tools.
-- A proven optimum for problems up to a few thousand distinct groups.
+- An exact solver that reports a lower bound on the cost, so you can see how far
+  from optimal a split could be. It proves optimality only if it finishes in time.
 - Works on DataFrames, plain arrays, or CSV files from the command line.
 
 If you already use scikit-learn's `StratifiedGroupKFold`, splitkit covers the
@@ -170,7 +171,7 @@ progress bar and then the quality report on stderr; `-q` silences both. Run
 | strategy | when to use it |
 |---|---|
 | `annealing` (default) | Any size. Simulated annealing whose schedule adapts to the budget. |
-| `exact` | Up to a few thousand *distinct* groups. Mixed-integer programming via HiGHS: a proven optimum, or the best split found plus a lower bound when time runs out. Identical groups are merged, so 70k single-visit patients may be only a few hundred types. Above 10,000 types it warns and uses annealing. |
+| `exact` | Up to a few thousand *distinct* groups, when you want a bound on the cost. Mixed-integer programming via HiGHS: the best split found plus a lower bound, and a proof of optimality if it finishes in time. Do not count on the proof: in 20 s it finished on one of the eight benchmark datasets it ran on, the one with 56 groups, and at 96 groups the bound was still far from the cost. Identical groups are merged, so 70k single-visit patients may be only a few hundred types. Above 10,000 types it warns and uses annealing. |
 | `evolution` | Very large datasets, when minutes are acceptable. Differential evolution; it reaches a lower cost than annealing on CelebA's 10k groups under an equal *evaluation* budget, but not under an equal time budget. |
 | `random`, `sgkf` | Baselines: random search and scikit-learn's `StratifiedGroupKFold` (`sgkf` needs `splitkit[sklearn]`). |
 
@@ -262,8 +263,9 @@ Read the gap as what a direct optimiser adds on top of a greedy fold assignment,
 not as a defect of scikit-learn: even tuned this way, and given 0.5 to 49 s
 against annealing's 1.3 s, the fold-based split costs 1.4 to 8.5 times as much.
 It comes closest on ISIC, where 60% of patients have images of a single class
-and the greedy choice is nearly forced. The exact solver leads wherever it can
-run, with the caveat in ‡ about what its column has and has not proved.
+and the greedy choice is nearly forced. The exact solver has or shares the
+lowest cost in every row above that it ran on, but ‡ says why that is not a proof,
+and why another run can come out behind annealing.
 
 Details, datasets and how to reproduce them are in
 [`benchmarks/`](https://github.com/MarcinKvzniar/splitkit/tree/main/benchmarks).
